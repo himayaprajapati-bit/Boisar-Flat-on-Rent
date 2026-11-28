@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+:root {
+  --color-royal: #2563eb;
+  --color-royal-dark: #1d4ed8;
+  --color-navy: #10243e;
+  --color-navy-soft: #1a3356;
+  --color-bg: #f7f9fc;
+  --color-white: #ffffff;
+  --color-gold: #d6a84f;
+  --color-success: #16a36a;
+  --color-border: #e2e8f0;
+  --color-muted: #5b6b82;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-bg);
+    color: var(--color-navy);
+  }
+
+  body {
+    font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+    background-color: var(--color-bg);
+    color: var(--color-navy);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: var(--font-manrope), system-ui, -apple-system, sans-serif;
+    letter-spacing: -0.02em;
+  }
+}
+
+.card-surface {
+  background-color: #ffffff;
+  border: 1px solid #e6ecf5;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px -4px rgba(16, 36, 62, 0.06);
+}
+
+.card-surface-hover {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.24s ease;
+}
+
+.card-surface-hover:hover {
+  transform: translateY(-3px);
+  border-color: #cbd8eb;
+  box-shadow: 0 16px 34px -10px rgba(16, 36, 62, 0.12);
+}
+
+.focus-ring {
+  outline: none;
+}
+
+.focus-ring:focus-visible {
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.28);
+}
