@@ -204,6 +204,9 @@ function applyDefaultsForInsert(table: keyof LocalDbSchema, raw: DbRow): DbRow {
   if (!row.created_at && table !== "system_settings" && table !== "property_amenities" && table !== "tenant_requirement_locations") {
     row.created_at = now;
   }
+  if (table === "receipts" && !row.issued_at) {
+    row.issued_at = now;
+  }
   if (
     ["properties", "locations", "property_categories", "deals", "brokerage_entries", "blog_posts", "profiles", "owner_profiles", "tenant_profiles", "broker_profiles", "agent_profiles", "complaints"].includes(
       table
@@ -369,8 +372,13 @@ class LocalSelectBuilder<TData = AnyRow[]> implements PromiseLike<QueryResult<TD
           if (av === bv) continue;
           if (av === null || av === undefined) return ord.ascending ? -1 : 1;
           if (bv === null || bv === undefined) return ord.ascending ? 1 : -1;
-          const cmp = String(av) < String(bv) ? -1 : 1;
-          return ord.ascending ? cmp : -cmp;
+          let cmp = 0;
+          if (typeof av === "number" && typeof bv === "number") {
+            cmp = av - bv;
+          } else {
+            cmp = String(av).localeCompare(String(bv));
+          }
+          if (cmp !== 0) return ord.ascending ? cmp : -cmp;
         }
         return 0;
       });

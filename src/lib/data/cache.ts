@@ -8,8 +8,17 @@ interface CacheEntry<T> {
   expiresAt: number;
 }
 
-const valueCache = new Map<MarketplaceCacheKey, CacheEntry<unknown>>();
-const inflight = new Map<MarketplaceCacheKey, Promise<unknown>>();
+const g = globalThis as typeof globalThis & {
+  __forValueCache?: Map<MarketplaceCacheKey, CacheEntry<unknown>>;
+  __forInflightCache?: Map<MarketplaceCacheKey, Promise<unknown>>;
+};
+
+const valueCache =
+  g.__forValueCache ??
+  (g.__forValueCache = new Map<MarketplaceCacheKey, CacheEntry<unknown>>());
+const inflight =
+  g.__forInflightCache ??
+  (g.__forInflightCache = new Map<MarketplaceCacheKey, Promise<unknown>>());
 
 export async function getOrLoadCached<T extends { fromDatabase: boolean }>(
   key: MarketplaceCacheKey,

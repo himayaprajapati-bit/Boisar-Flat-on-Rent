@@ -426,4 +426,13 @@ test("Public storefront pages fetch via local data layer with security headers a
     };
     walkUi(path.join(process.cwd(), folder));
   }
+
+  assert.equal(fs.existsSync(path.join(process.cwd(), "src/proxy.ts")), true);
+  assert.equal(fs.existsSync(path.join(process.cwd(), "src/middleware.ts")), false);
+
+  const querySrc = fs.readFileSync(
+    path.join(process.cwd(), "src/lib/local-db/query.ts"),
+    "utf8"
+  );
+  assert.match(querySrc, /typeof av === "number" && typeof bv === "number"/);
 });

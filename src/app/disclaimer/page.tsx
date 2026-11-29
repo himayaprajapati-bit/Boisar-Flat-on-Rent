@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 export const metadata: Metadata = {
   title: "Disclaimer",
   description:
-    "Legal, compliance, and Phase 1 fictional demonstration data disclaimer for Flat on Rent.",
+    "Legal, compliance, and demonstration data disclaimer for Flat on Rent.",
 };
 
 export default function DisclaimerPage() {
@@ -22,14 +22,14 @@ export default function DisclaimerPage() {
           <div className="card-surface p-6 sm:p-10 space-y-7 text-sm sm:text-base text-[#5B6B82] leading-relaxed">
             <div className="space-y-2">
               <h2 className="text-xl font-bold text-[#10243E]">
-                1. Fictional Demonstration Data Notice (Phase 1)
+                1. Demonstration Data Notice
               </h2>
               <p>
-                All property listings (including codes such as <code>FOR-PAL-001</code>,{" "}
-                <code>FOR-PAL-002</code>, <code>FOR-FBD-001</code>, and{" "}
-                <code>FOR-SUR-001</code>), sample user scenarios, and contact numbers
-                currently shown in the Phase 1 UI are clearly labeled fictional
-                demonstration data and do not represent live, legally binding offers.
+                Seeded sample property listings (including codes such as{" "}
+                <code>FOR-PAL-001</code>, <code>FOR-PAL-002</code>,{" "}
+                <code>FOR-FBD-001</code>, and <code>FOR-SUR-001</code>), sample user
+                scenarios, and masked contact numbers marked as fictional demo records
+                do not represent live, legally binding offers.
               </p>
             </div>
 

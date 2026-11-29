@@ -159,8 +159,8 @@ export function Footer() {
           <div className="space-y-1">
             <p>© {new Date().getFullYear()} Flat on Rent. All rights reserved.</p>
             <p className="text-slate-400/90">
-              Demonstration Notice: Property listings, metrics, and sample stories shown in Phase 1
-              are clearly marked fictional demonstration records.
+              Demonstration Notice: Seeded sample listings and stories marked as demo records
+              are illustrative examples alongside user-submitted listings.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-4">

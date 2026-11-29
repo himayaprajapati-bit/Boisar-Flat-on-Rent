@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/local-db/server";
 import { maskPhoneNumber } from "@/lib/utils";
+import { invalidateMarketplaceCache } from "@/lib/data/cache";
 
 const mediaImageSchema = z.object({
   storagePath: z.string().min(3),
@@ -268,6 +269,7 @@ export async function POST(request: Request) {
       );
     }
 
+    invalidateMarketplaceCache("approved_properties");
     return NextResponse.json({
       ok: true,
       id: existing.id,
@@ -375,6 +377,7 @@ export async function POST(request: Request) {
     body: `Your property "${d.title}" has been submitted for administrative review.`,
   });
 
+  invalidateMarketplaceCache("approved_properties");
   return NextResponse.json({
     ok: true,
     id: created.id,
