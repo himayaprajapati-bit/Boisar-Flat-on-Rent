@@ -10,31 +10,51 @@ export default async function FieldAgentDashboardPage() {
   const ctx = await requireRole(["field_agent"]);
   const supabase = await createClient();
 
-  const [enqRes, apptRes, dealRes, brokRes, colRes] = await Promise.all([
-    supabase
-      .from("enquiries")
-      .select(
-        "id, enquiry_code, inquirer_name, inquirer_mobile, status, properties(title)"
-      )
-      .is("deleted_at", null)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("appointments")
-      .select(
-        "id, scheduled_at, status, visit_feedback, enquiries(enquiry_code), properties(title)"
-      )
-      .order("scheduled_at", { ascending: true }),
-    supabase
-      .from("deals")
-      .select("id, deal_code, status, properties(title)")
-      .is("deleted_at", null)
-      .order("updated_at", { ascending: false }),
-    supabase
-      .from("brokerage_entries")
-      .select(
-        "id, party_type, final_payable_amount, amount_received, balance_amount, collection_status, deals(deal_code)"
-      )
-      .order("created_at", { ascending: false }),
+  const { data: agentProfile } = await supabase
+    .from("agent_profiles")
+    .select("id")
+    .eq("user_id", ctx.userId)
+    .maybeSingle();
+
+  const agentId = agentProfile?.id ? String(agentProfile.id) : null;
+  const { data: assignments } = agentId
+    ? await supabase
+        .from("agent_assignments")
+        .select("enquiry_id")
+        .eq("agent_id", agentId)
+        .eq("is_active", true)
+    : { data: [] };
+
+  const assignedEnquiryIds = (assignments || []).map((a) => String(a.enquiry_id));
+
+  const [enqRes, apptRes, dealRes, colRes] = await Promise.all([
+    assignedEnquiryIds.length > 0
+      ? supabase
+          .from("enquiries")
+          .select(
+            "id, enquiry_code, inquirer_name, inquirer_mobile, status, properties(title)"
+          )
+          .in("id", assignedEnquiryIds)
+          .is("deleted_at", null)
+          .order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
+    agentId
+      ? supabase
+          .from("appointments")
+          .select(
+            "id, scheduled_at, status, visit_feedback, enquiries(enquiry_code), properties(title)"
+          )
+          .eq("agent_id", agentId)
+          .order("scheduled_at", { ascending: true })
+      : Promise.resolve({ data: [] }),
+    agentId
+      ? supabase
+          .from("deals")
+          .select("id, deal_code, status, properties(title)")
+          .eq("agent_id", agentId)
+          .is("deleted_at", null)
+          .order("updated_at", { ascending: false })
+      : Promise.resolve({ data: [] }),
     supabase
       .from("cash_collections")
       .select(
@@ -43,6 +63,18 @@ export default async function FieldAgentDashboardPage() {
       .eq("collected_by", ctx.userId)
       .order("created_at", { ascending: false }),
   ]);
+
+  const assignedDealIds = (dealRes.data || []).map((d) => String(d.id));
+  const brokRes =
+    assignedDealIds.length > 0
+      ? await supabase
+          .from("brokerage_entries")
+          .select(
+            "id, party_type, final_payable_amount, amount_received, balance_amount, collection_status, deals(deal_code)"
+          )
+          .in("deal_id", assignedDealIds)
+          .order("created_at", { ascending: false })
+      : { data: [] };
 
   const data: AgentDashboardData = {
     fullName: ctx.fullName,

@@ -103,6 +103,7 @@ function resolveRelation(
     agent_profiles: "agent_id",
     enquiries: "enquiry_id",
     deals: "deal_id",
+    locations: "location_id",
     brokerage_entries: "brokerage_entry_id",
     cash_collections: "cash_collection_id",
   };
@@ -132,6 +133,11 @@ function resolveRelation(
   else if (fromTable === "cash_collections") childFk = "cash_collection_id";
   else if (fromTable === "properties") childFk = "property_id";
   else if (fromTable === "enquiries") childFk = "enquiry_id";
+  else if (fromTable === "tenant_requirements") childFk = "requirement_id";
+  else if (fromTable === "owner_profiles") childFk = "owner_id";
+  else if (fromTable === "tenant_profiles") childFk = "tenant_id";
+  else if (fromTable === "broker_profiles") childFk = "broker_id";
+  else if (fromTable === "agent_profiles") childFk = "agent_id";
 
   const matches = targetRows.filter((t) => t[childFk] === row.id);
   const projected = matches.map((m) => projectRow(db, target, m, rel.subSelect));

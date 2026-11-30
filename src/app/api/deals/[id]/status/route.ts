@@ -50,13 +50,27 @@ export async function PATCH(
   const { data: deal, error: fetchErr } = await auth.supabase
     .from("deals")
     .select(
-      "id, deal_code, status, enquiry_id, owner_profiles(user_id), tenant_profiles(user_id)"
+      "id, deal_code, status, enquiry_id, agent_id, owner_profiles(user_id), tenant_profiles(user_id)"
     )
     .eq("id", id)
     .maybeSingle();
 
   if (fetchErr || !deal) {
     return NextResponse.json({ error: "Deal not found." }, { status: 404 });
+  }
+
+  if (auth.role === "field_agent") {
+    const { data: agentRow } = await auth.supabase
+      .from("agent_profiles")
+      .select("id")
+      .eq("user_id", auth.user.id)
+      .maybeSingle();
+    if (!agentRow || deal.agent_id !== agentRow.id) {
+      return NextResponse.json(
+        { error: "Field agents may update only deals assigned to them." },
+        { status: 403 }
+      );
+    }
   }
 
   const currentStatus = deal.status as WorkflowStatus;

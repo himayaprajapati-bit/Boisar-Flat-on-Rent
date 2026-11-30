@@ -60,8 +60,7 @@ export async function POST(request: Request) {
   if (propErr) {
     return NextResponse.json(
       {
-        error:
-          "Database tables are not initialized yet. Apply supabase/migrations/0001–0004 before submitting live enquiries.",
+        error: "Unable to verify approved property record in database.",
       },
       { status: 503 }
     );

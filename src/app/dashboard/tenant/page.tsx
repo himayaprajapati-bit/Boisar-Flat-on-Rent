@@ -79,12 +79,14 @@ export default async function TenantDashboardPage() {
           .select(
             "id, enquiry_code, status, preferred_visit_date, properties(title)"
           )
+          .eq("inquirer_user_id", ctx.userId)
           .order("created_at", { ascending: false }),
         supabase
           .from("deals")
           .select(
             "id, deal_code, status, properties(title), deal_terms(agreed_monthly_rent)"
           )
+          .eq("tenant_id", tenantRow.id)
           .order("updated_at", { ascending: false }),
         supabase
           .from("brokerage_entries")

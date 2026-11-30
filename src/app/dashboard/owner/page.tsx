@@ -57,21 +57,36 @@ export default async function OwnerDashboardPage() {
   let notifications: OwnerDashboardData["notifications"] = [];
 
   if (dbConnected) {
-    const [propRes, enqRes, dealRes, brokRes, notifRes] = await Promise.all([
-      supabase
-        .from("properties")
-        .select("id, property_code, title, display_locality, monthly_rent, status, created_at")
-        .eq("submitted_by_user_id", ctx.userId)
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("enquiries")
-        .select("id, enquiry_code, status, preferred_visit_date, created_at, properties(title)")
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("deals")
-        .select("id, deal_code, status, updated_at, properties(title), deal_terms(agreed_monthly_rent)")
-        .order("updated_at", { ascending: false }),
+    const { data: ownerProps } = await supabase
+      .from("properties")
+      .select("id, property_code, title, display_locality, monthly_rent, status, created_at")
+      .eq("submitted_by_user_id", ctx.userId)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: false });
+
+    const ownerPropIds = (ownerProps || []).map((p) => String(p.id));
+
+    const [enqRes, dealRes, brokRes, notifRes] = await Promise.all([
+      ownerPropIds.length > 0
+        ? supabase
+            .from("enquiries")
+            .select("id, enquiry_code, status, preferred_visit_date, created_at, properties(title)")
+            .in("property_id", ownerPropIds)
+            .order("created_at", { ascending: false })
+        : Promise.resolve({ data: [] }),
+      ownerRow?.id
+        ? supabase
+            .from("deals")
+            .select("id, deal_code, status, updated_at, properties(title), deal_terms(agreed_monthly_rent)")
+            .eq("owner_id", ownerRow.id)
+            .order("updated_at", { ascending: false })
+        : ownerPropIds.length > 0
+        ? supabase
+            .from("deals")
+            .select("id, deal_code, status, updated_at, properties(title), deal_terms(agreed_monthly_rent)")
+            .in("property_id", ownerPropIds)
+            .order("updated_at", { ascending: false })
+        : Promise.resolve({ data: [] }),
       supabase
         .from("brokerage_entries")
         .select(
@@ -86,6 +101,8 @@ export default async function OwnerDashboardPage() {
         .order("created_at", { ascending: false })
         .limit(20),
     ]);
+
+    const propRes = { data: ownerProps };
 
     if (propRes.data) {
       properties = propRes.data.map((p) => ({

@@ -435,4 +435,12 @@ test("Public storefront pages fetch via local data layer with security headers a
     "utf8"
   );
   assert.match(querySrc, /typeof av === "number" && typeof bv === "number"/);
+  assert.match(querySrc, /locations: "location_id"/);
+  assert.match(querySrc, /fromTable === "tenant_requirements".*requirement_id/);
+
+  const dealStatusApi = fs.readFileSync(
+    path.join(process.cwd(), "src/app/api/deals/[id]/status/route.ts"),
+    "utf8"
+  );
+  assert.match(dealStatusApi, /deal\.agent_id !== agentRow\.id/);
 });

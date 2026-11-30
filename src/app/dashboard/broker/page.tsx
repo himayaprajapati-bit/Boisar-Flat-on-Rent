@@ -11,7 +11,7 @@ export default async function BrokerDashboardPage() {
   const supabase = await createClient();
   const taxonomies = await loadPlatformTaxonomies();
 
-  const [profRes, brokRes, propRes, enqRes, notifRes] = await Promise.all([
+  const [profRes, brokRes, propRes, notifRes] = await Promise.all([
     supabase
       .from("profiles")
       .select("full_name, mobile, avatar_path")
@@ -31,16 +31,22 @@ export default async function BrokerDashboardPage() {
       .is("deleted_at", null)
       .order("created_at", { ascending: false }),
     supabase
-      .from("enquiries")
-      .select("id, enquiry_code, status, preferred_visit_date, properties(title)")
-      .order("created_at", { ascending: false }),
-    supabase
       .from("notifications")
       .select("id, title, body, created_at")
       .eq("user_id", ctx.userId)
       .order("created_at", { ascending: false })
       .limit(20),
   ]);
+
+  const brokerPropertyIds = (propRes.data || []).map((p) => String(p.id));
+  const enqRes =
+    brokerPropertyIds.length > 0
+      ? await supabase
+          .from("enquiries")
+          .select("id, enquiry_code, status, preferred_visit_date, properties(title)")
+          .in("property_id", brokerPropertyIds)
+          .order("created_at", { ascending: false })
+      : { data: [] };
 
   const prof = profRes.data;
   const brok = brokRes.data;
