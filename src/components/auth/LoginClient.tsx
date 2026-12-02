@@ -2,17 +2,17 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { AlertCircle, Eye, EyeOff, Info } from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Info } from "lucide-react";
 import { getDashboardPathForRole } from "@/lib/auth/roles";
 import { AdvertisementItem } from "@/lib/data/ad-helpers";
 import { AuthSplitShell } from "./AuthSplitShell";
 
 const loginSchema = z.object({
-  email: z.string().email("Enter a valid email address or account ID"),
+  email: z.string().trim().min(2, "Enter your email address or account ID"),
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
@@ -23,13 +23,12 @@ const LOCAL_TEST_ACCOUNTS = [
   { label: "Tenant", email: "tenant@flatonrent.local" },
   { label: "Broker", email: "broker@flatonrent.local" },
   { label: "Field Agent", email: "agent@flatonrent.local" },
-  { label: "Operations", email: "ops@flatonrent.local" },
+  { label: "Operations Admin", email: "ops@flatonrent.local" },
   { label: "Admin", email: "admin@flatonrent.local" },
   { label: "Super Admin", email: "superadmin@flatonrent.local" },
 ];
 
 function LoginFormInner() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const nextPath = searchParams.get("next");
   const urlError = searchParams.get("error");
@@ -39,6 +38,7 @@ function LoginFormInner() {
       : null
   );
   const [socialNotice, setSocialNotice] = useState<string | null>(null);
+  const [filledHint, setFilledHint] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
 
   const {
@@ -49,6 +49,10 @@ function LoginFormInner() {
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: "",
+      password: "",
+    },
   });
 
   async function onSubmit(data: LoginValues) {
@@ -58,23 +62,26 @@ function LoginFormInner() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(data),
+        body: JSON.stringify({
+          email: data.email.trim(),
+          password: data.password,
+        }),
       });
       const json = await res.json();
 
       if (!res.ok) {
-        setAuthError(json.error || "Invalid email or password.");
+        setAuthError(json.error || "Invalid email/ID or password.");
         return;
       }
 
-      if (nextPath && nextPath.startsWith("/")) {
-        router.push(nextPath);
-        router.refresh();
-        return;
-      }
+      const target =
+        nextPath && nextPath.startsWith("/")
+          ? nextPath
+          : json.redirectTo || getDashboardPathForRole(json.role);
 
-      router.push(json.redirectTo || getDashboardPathForRole(json.role));
-      router.refresh();
+      // Full page navigation guarantees freshly set session cookie is sent immediately
+      // without Next App Router RSC prefetch cancellation or blank transitional states.
+      window.location.assign(target);
     } catch (err) {
       setAuthError(
         err instanceof Error ? err.message : "Unable to sign in right now."
@@ -82,11 +89,20 @@ function LoginFormInner() {
     }
   }
 
-  function fillDemoAccount(email: string) {
+  function fillDemoAccount(label: string, email: string) {
     setAuthError(null);
     setSocialNotice(null);
-    setValue("email", email, { shouldValidate: true });
-    setValue("password", "Password@123", { shouldValidate: true });
+    setValue("email", email, {
+      shouldValidate: true,
+      shouldDirty: true,
+      shouldTouch: true,
+    });
+    setValue("password", "Password@123", {
+      shouldValidate: true,
+      shouldDirty: true,
+      shouldTouch: true,
+    });
+    setFilledHint(`Selected ${label} (${email}). Click Log In to continue.`);
   }
 
   function handleSocialShortcut(provider: "Gmail" | "Facebook") {
@@ -143,6 +159,13 @@ function LoginFormInner() {
         </div>
       )}
 
+      {filledHint && !authError && (
+        <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-[#16A36A]" />
+          <span>{filledHint}</span>
+        </div>
+      )}
+
       {authError && (
         <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs text-red-900 flex items-start gap-2 leading-relaxed">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-red-700" />
@@ -157,8 +180,9 @@ function LoginFormInner() {
           </label>
           <input
             {...register("email")}
-            type="email"
-            placeholder="owner@flatonrent.local"
+            type="text"
+            autoComplete="username"
+            placeholder="owner@flatonrent.local or owner"
             className="w-full pt-0.5 text-sm font-medium text-[#10243E] outline-none bg-transparent"
           />
         </div>
@@ -174,6 +198,7 @@ function LoginFormInner() {
             <input
               {...register("password")}
               type={showPassword ? "text" : "password"}
+              autoComplete="current-password"
               placeholder="Enter your password"
               className="w-full pt-0.5 text-sm font-medium text-[#10243E] outline-none bg-transparent"
             />
@@ -223,7 +248,8 @@ function LoginFormInner() {
             <button
               key={acc.email}
               type="button"
-              onClick={() => fillDemoAccount(acc.email)}
+              title={`${acc.email} / Password@123`}
+              onClick={() => fillDemoAccount(acc.label, acc.email)}
               className="px-2.5 py-1 rounded-lg bg-white border border-[#DCE5F2] hover:border-[#2563EB] text-[11px] font-semibold text-[#10243E] hover:text-[#2563EB] transition-colors cursor-pointer"
             >
               {acc.label}

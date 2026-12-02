@@ -558,4 +558,19 @@ test("Advertisements CMS defaults support PNG/JPEG/WEBP/GIF, auth posters, and d
   );
   assert.match(adsApiSrc, /requireStaffRolesApi\(\["super_admin"\]\)/);
   assert.match(adsApiSrc, /set_dashboard_orientation/);
+
+  const loginApiSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/app/api/auth/login/route.ts"),
+    "utf8"
+  );
+  assert.match(loginApiSrc, /LOCAL_ACCOUNT_ALIASES/);
+  assert.match(loginApiSrc, /normalizeLoginIdentifier/);
+
+  const heroSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/components/home/HeroSection.tsx"),
+    "utf8"
+  );
+  assert.equal(heroSrc.includes("Admin-Approved Listings Only"), false);
+  assert.equal(heroSrc.includes("Owner Privacy"), false);
+  assert.equal(heroSrc.includes("Initial Hubs"), false);
 });

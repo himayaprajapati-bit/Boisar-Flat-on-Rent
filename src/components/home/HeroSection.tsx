@@ -5,11 +5,8 @@ import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   ArrowRight,
-  CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Lock,
-  MapPin,
   ShieldCheck,
 } from "lucide-react";
 import { PropertySearchBar } from "@/components/property/PropertySearchBar";
@@ -102,21 +99,6 @@ export function HeroSection({
               and workspaces across Palghar, Boisar, Mumbai, Delhi, Faridabad, Goa,
               and Surat.
             </p>
-
-            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs sm:text-sm text-white/95 font-medium">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#10243E]/45 backdrop-blur-sm border border-white/15">
-                <CheckCircle2 className="w-4 h-4 text-[#34D399]" />
-                Admin-Approved Listings Only
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#10243E]/45 backdrop-blur-sm border border-white/15">
-                <Lock className="w-4 h-4 text-[#FBBF24]" />
-                Owner Privacy &amp; Masked Contact
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#10243E]/45 backdrop-blur-sm border border-white/15">
-                <MapPin className="w-4 h-4 text-[#60A5FA]" />
-                7+ Active Hubs · 70+ Localities
-              </span>
-            </div>
 
             {/* Slideshow Controls Bar */}
             <div className="flex flex-wrap items-center gap-3 pt-1">

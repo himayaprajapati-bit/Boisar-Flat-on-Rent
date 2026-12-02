@@ -8,8 +8,35 @@ import {
 } from "@/lib/local-db/server";
 import { getLocalDb } from "@/lib/local-db/store";
 
+const LOCAL_ACCOUNT_ALIASES: Record<string, string> = {
+  owner: "owner@flatonrent.local",
+  tenant: "tenant@flatonrent.local",
+  broker: "broker@flatonrent.local",
+  agent: "agent@flatonrent.local",
+  field_agent: "agent@flatonrent.local",
+  "field agent": "agent@flatonrent.local",
+  ops: "ops@flatonrent.local",
+  operations: "ops@flatonrent.local",
+  operations_admin: "ops@flatonrent.local",
+  "operations admin": "ops@flatonrent.local",
+  admin: "admin@flatonrent.local",
+  superadmin: "superadmin@flatonrent.local",
+  super_admin: "superadmin@flatonrent.local",
+  "super admin": "superadmin@flatonrent.local",
+};
+
+function normalizeLoginIdentifier(raw: string): string {
+  let cleaned = raw.trim().toLowerCase();
+  // Strip accidental pasted label prefixes like "Owner: owner@flatonrent.local"
+  const colonIdx = cleaned.indexOf(":");
+  if (colonIdx > -1 && cleaned.includes("@")) {
+    cleaned = cleaned.slice(colonIdx + 1).trim();
+  }
+  return LOCAL_ACCOUNT_ALIASES[cleaned] || cleaned;
+}
+
 const loginSchema = z.object({
-  email: z.string().email("Enter a valid email address"),
+  email: z.string().trim().min(2, "Enter your email address or account ID"),
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
@@ -23,7 +50,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const email = parsed.data.email.trim().toLowerCase();
+  const email = normalizeLoginIdentifier(parsed.data.email);
   const db = getLocalDb();
   const userRow = db.auth_users.find(
     (u) => String(u.email).toLowerCase() === email
@@ -34,7 +61,7 @@ export async function POST(request: Request) {
     !verifyPassword(parsed.data.password, String(userRow.password_hash || ""))
   ) {
     return NextResponse.json(
-      { error: "Invalid email or password." },
+      { error: "Invalid email/ID or password." },
       { status: 401 }
     );
   }
