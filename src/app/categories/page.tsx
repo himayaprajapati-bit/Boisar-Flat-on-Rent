@@ -7,6 +7,7 @@ import {
   loadPlatformTaxonomies,
 } from "@/lib/data/taxonomies";
 import { loadApprovedProperties } from "@/lib/data/marketplace";
+import { getCategoryImage } from "@/lib/data/media-maps";
 
 export const dynamic = "force-dynamic";
 
@@ -64,27 +65,34 @@ export default async function CategoriesPage() {
                 <Link
                   key={cat.id}
                   href={`/categories/${cat.slug}`}
-                  className="card-surface card-surface-hover p-5 flex flex-col justify-between gap-4 group"
+                  className="card-surface card-surface-hover overflow-hidden flex flex-col justify-between group"
                 >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-base font-bold text-[#10243E] group-hover:text-[#2563EB] transition-colors">
-                        {cat.name}
-                      </h3>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#F7F9FC] text-[#5B6B82] border border-[#E6ECF5]">
-                        {count}
-                      </span>
-                    </div>
+                  <div className="relative h-36 bg-slate-100 overflow-hidden">
+                    <img
+                      src={getCategoryImage(cat.slug, cat.segment)}
+                      alt={cat.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#10243E]/70 via-transparent to-transparent" />
+                    <span className="absolute top-2.5 right-2.5 text-xs font-semibold px-2 py-0.5 rounded-full bg-white/95 text-[#10243E]">
+                      {count}
+                    </span>
+                    <h3 className="absolute bottom-2.5 left-3.5 right-3.5 text-base font-bold text-white drop-shadow">
+                      {cat.name}
+                    </h3>
+                  </div>
+                  <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                     {cat.description && (
                       <p className="text-xs text-[#5B6B82] leading-relaxed">
                         {cat.description}
                       </p>
                     )}
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB]">
+                      <span>Explore {cat.name}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB]">
-                    <span>Explore {cat.name}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
                 </Link>
               );
             })}
@@ -113,27 +121,34 @@ export default async function CategoriesPage() {
                 <Link
                   key={cat.id}
                   href={`/categories/${cat.slug}`}
-                  className="card-surface card-surface-hover p-5 flex flex-col justify-between gap-4 group"
+                  className="card-surface card-surface-hover overflow-hidden flex flex-col justify-between group"
                 >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <h3 className="text-base font-bold text-[#10243E] group-hover:text-[#2563EB] transition-colors">
-                        {cat.name}
-                      </h3>
-                      <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#F7F9FC] text-[#5B6B82] border border-[#E6ECF5]">
-                        {count}
-                      </span>
-                    </div>
+                  <div className="relative h-36 bg-slate-100 overflow-hidden">
+                    <img
+                      src={getCategoryImage(cat.slug, cat.segment)}
+                      alt={cat.name}
+                      loading="lazy"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#10243E]/70 via-transparent to-transparent" />
+                    <span className="absolute top-2.5 right-2.5 text-xs font-semibold px-2 py-0.5 rounded-full bg-white/95 text-[#10243E]">
+                      {count}
+                    </span>
+                    <h3 className="absolute bottom-2.5 left-3.5 right-3.5 text-base font-bold text-white drop-shadow">
+                      {cat.name}
+                    </h3>
+                  </div>
+                  <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                     {cat.description && (
                       <p className="text-xs text-[#5B6B82] leading-relaxed">
                         {cat.description}
                       </p>
                     )}
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB]">
+                      <span>Explore {cat.name}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB]">
-                    <span>Explore {cat.name}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
                 </Link>
               );
             })}

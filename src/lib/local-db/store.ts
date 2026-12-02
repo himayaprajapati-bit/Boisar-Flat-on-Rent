@@ -48,6 +48,7 @@ export interface LocalDbSchema {
   notifications: DbRow[];
   blog_posts: DbRow[];
   system_settings: DbRow[];
+  advertisements: DbRow[];
   audit_logs: DbRow[];
 }
 
@@ -70,6 +71,163 @@ const AMENITY_NAMES = [
   "Gated society",
   "Pet friendly",
 ];
+
+export function createDefaultAdvertisements(now = new Date().toISOString()): DbRow[] {
+  return [
+    {
+      id: deterministicUuid("ad:fintrust-bank-png"),
+      title: "Zero-Deposit Rental Finance at 0% Interest",
+      subtitle: "Instant digital deposit line up to Rs 2,50,000 for verified Boisar, Mumbai & NCR homes.",
+      sponsor_name: "FinTrust National Bank (Fictional Sample Ad)",
+      placement: "homepage",
+      section_slot: "before_locations",
+      image_url: "/images/ads/ad-bank-offer.png",
+      vertical_image_url: "/images/ads/ad-vertical-bank.png",
+      media_format: "png",
+      cta_text: "Check Eligibility",
+      target_url: "/properties",
+      tags: ["Bank Offer", "Zero Deposit", "Instant KYC"],
+      is_active: true,
+      sort_order: 1,
+      is_fictional_demo: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: deterministicUuid("ad:metrobank-rewards-gif"),
+      title: "Earn 5% Cashback on Monthly Rent Autopay",
+      subtitle: "Automated rental standing instructions & cashback credit card for salaried tenants.",
+      sponsor_name: "MetroBank Rental Rewards (Fictional GIF Ad)",
+      placement: "homepage",
+      section_slot: "before_categories",
+      image_url: "/images/ads/ad-rent-rewards.gif",
+      vertical_image_url: "/images/ads/ad-vertical-broker.gif",
+      media_format: "gif",
+      cta_text: "Claim 5% Cashback",
+      target_url: "/brokerage-free-offers",
+      tags: ["Animated GIF", "Rent Cashback", "Bank Partner"],
+      is_active: true,
+      sort_order: 2,
+      is_fictional_demo: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: deterministicUuid("ad:konkan-broker-jpg"),
+      title: "Fast-Track Lease Closing for Owners & Brokers",
+      subtitle: "Verified tenant screening, guided site visits, and official lease stamping across hubs.",
+      sponsor_name: "Konkan & NCR Broker Alliance (Fictional Sample Ad)",
+      placement: "homepage",
+      section_slot: "before_featured",
+      image_url: "/images/ads/ad-broker-partner.jpg",
+      vertical_image_url: "/images/ads/ad-vertical-broker.gif",
+      media_format: "jpeg",
+      cta_text: "Partner With Us",
+      target_url: "/signup?role=broker",
+      tags: ["Broker Network", "RERA Verified", "Fast Lease"],
+      is_active: true,
+      sort_order: 3,
+      is_fictional_demo: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: deterministicUuid("ad:suraksha-shield-webp"),
+      title: "Flat Contents & Rent Protection from Rs 149/mo",
+      subtitle: "Comprehensive tenant & landlord protection for electronics, interiors, and rent continuity.",
+      sponsor_name: "Suraksha Home Shield (Fictional WEBP Ad)",
+      placement: "homepage",
+      section_slot: "any",
+      image_url: "/images/ads/ad-home-shield.webp",
+      vertical_image_url: "/images/ads/ad-vertical-bank.png",
+      media_format: "webp",
+      cta_text: "View Cover Plans",
+      target_url: "/services",
+      tags: ["Home Insurance", "Tenant Cover", "Sample Ad"],
+      is_active: true,
+      sort_order: 4,
+      is_fictional_demo: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: deterministicUuid("ad:poster-auth-login"),
+      title: "Every Home Has a Story",
+      subtitle: "Step into verified apartments, independent floors, and commercial spaces across India with guided handover.",
+      sponsor_name: "FinTrust Home Finance · Sample Partner",
+      placement: "auth_login",
+      section_slot: "any",
+      image_url: "/images/ads/poster-login-dreamhome.jpg",
+      vertical_image_url: "/images/ads/poster-login-dreamhome.jpg",
+      media_format: "jpeg",
+      cta_text: "Explore Verified Homes",
+      target_url: "/properties",
+      tags: ["Verified Homes", "Zero Hidden Fee", "Managed Visits"],
+      is_active: true,
+      sort_order: 5,
+      is_fictional_demo: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: deterministicUuid("ad:poster-auth-signup"),
+      title: "Your Next Rental Starts Here",
+      subtitle: "Create your Owner, Tenant, or Broker account for transparent offers, RERA checks, and priority matches.",
+      sponsor_name: "AxisGate Housing & Rewards · Sample Ad",
+      placement: "auth_signup",
+      section_slot: "any",
+      image_url: "/images/ads/poster-signup-keys.jpg",
+      vertical_image_url: "/images/ads/poster-signup-keys.jpg",
+      media_format: "jpeg",
+      cta_text: "Browse Active Hubs",
+      target_url: "/locations",
+      tags: ["Owner Verified", "Tenant Match", "Broker Desk"],
+      is_active: true,
+      sort_order: 6,
+      is_fictional_demo: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: deterministicUuid("ad:dashboard-bank-partner"),
+      title: "AxisGate Low-Rate Rental Deposit & Renovation Credit",
+      subtitle: "Special 0% processing offer exclusively for verified Flat on Rent Owners, Tenants & Brokers (Fictional Sample Ad).",
+      sponsor_name: "AxisGate Housing Finance (Sample Ad)",
+      placement: "dashboard",
+      section_slot: "any",
+      image_url: "/images/ads/ad-bank-offer.png",
+      vertical_image_url: "/images/ads/ad-vertical-bank.png",
+      media_format: "png",
+      cta_text: "Explore Offer",
+      target_url: "/brokerage-free-offers",
+      tags: ["Bank Offer", "Dashboard Partner"],
+      is_active: true,
+      sort_order: 7,
+      is_fictional_demo: true,
+      created_at: now,
+      updated_at: now,
+    },
+    {
+      id: deterministicUuid("ad:dashboard-broker-gif"),
+      title: "SwiftLease Broker Pro — Fill Vacancies 3x Faster",
+      subtitle: "Priority placement & corporate tenant alerts across Boisar, Mumbai, Faridabad & Delhi (Fictional GIF Ad).",
+      sponsor_name: "SwiftLease Partner Desk (Sample GIF Ad)",
+      placement: "dashboard",
+      section_slot: "any",
+      image_url: "/images/ads/ad-rent-rewards.gif",
+      vertical_image_url: "/images/ads/ad-vertical-broker.gif",
+      media_format: "gif",
+      cta_text: "Boost Visibility",
+      target_url: "/properties",
+      tags: ["Broker Promo", "Animated GIF"],
+      is_active: true,
+      sort_order: 8,
+      is_fictional_demo: true,
+      created_at: now,
+      updated_at: now,
+    },
+  ];
+}
 
 function deterministicUuid(seed: string): string {
   const hash = crypto.createHash("sha256").update(seed).digest("hex");
@@ -404,7 +562,15 @@ function createInitialDb(): LocalDbSchema {
       description: "Notification dispatch channel setting.",
       updated_at: now,
     },
+    {
+      key: "dashboard_ad_config",
+      value: { orientation: "horizontal" },
+      description: "Controls whether user dashboards (Owner/Tenant/Broker) render advertisements horizontally or vertically.",
+      updated_at: now,
+    },
   ];
+
+  const advertisements = createDefaultAdvertisements(now);
 
   return {
     auth_users,
@@ -445,11 +611,75 @@ function createInitialDb(): LocalDbSchema {
     notifications: [],
     blog_posts,
     system_settings,
+    advertisements,
     audit_logs: [],
   };
 }
 
 const g = globalThis as typeof globalThis & { __forLocalDb?: LocalDbSchema };
+
+function ensureSchemaMigrations(db: LocalDbSchema): boolean {
+  let dirty = false;
+  const now = new Date().toISOString();
+
+  if (!Array.isArray(db.advertisements) || db.advertisements.length === 0) {
+    db.advertisements = createDefaultAdvertisements(now);
+    dirty = true;
+  }
+
+  const hasAdConfig = Array.isArray(db.system_settings)
+    ? db.system_settings.some((s) => s.key === "dashboard_ad_config")
+    : false;
+  if (!Array.isArray(db.system_settings)) {
+    db.system_settings = [];
+    dirty = true;
+  }
+  if (!hasAdConfig) {
+    db.system_settings.push({
+      key: "dashboard_ad_config",
+      value: { orientation: "horizontal" },
+      description: "Controls whether user dashboards (Owner/Tenant/Broker) render advertisements horizontally or vertically.",
+      updated_at: now,
+    });
+    dirty = true;
+  }
+
+  // Non-destructively sync newly added static locations (e.g. Delhi corridor)
+  if (Array.isArray(db.locations)) {
+    const existingSlugs = new Set(db.locations.map((l) => String(l.slug)));
+    const slugToId = new Map(db.locations.map((l) => [String(l.slug), String(l.id)]));
+    const idToStaticSlug = new Map(LOCATIONS.map((l) => [l.id, l.slug]));
+
+    for (const loc of LOCATIONS) {
+      if (!existingSlugs.has(loc.slug)) {
+        const parentSlug = loc.parentId ? idToStaticSlug.get(loc.parentId) : undefined;
+        const parentId = parentSlug
+          ? slugToId.get(parentSlug) ?? deterministicUuid(`loc:${parentSlug}`)
+          : null;
+        const newId = deterministicUuid(`loc:${loc.slug}`);
+        db.locations.push({
+          id: newId,
+          name: loc.name,
+          slug: loc.slug,
+          level: loc.level,
+          parent_id: parentId,
+          tagline: loc.tagline ?? null,
+          highlights: loc.highlights ?? [],
+          sort_order: loc.sortOrder,
+          is_active: loc.isActive,
+          deleted_at: null,
+          created_at: now,
+          updated_at: now,
+        });
+        existingSlugs.add(loc.slug);
+        slugToId.set(loc.slug, newId);
+        dirty = true;
+      }
+    }
+  }
+
+  return dirty;
+}
 
 export function getLocalDb(): LocalDbSchema {
   if (g.__forLocalDb) return g.__forLocalDb;
@@ -459,7 +689,9 @@ export function getLocalDb(): LocalDbSchema {
     if (fs.existsSync(DB_PATH)) {
       const raw = fs.readFileSync(DB_PATH, "utf8");
       const parsed = JSON.parse(raw) as LocalDbSchema;
+      const migrated = ensureSchemaMigrations(parsed);
       g.__forLocalDb = parsed;
+      if (migrated) persistLocalDb();
       return parsed;
     }
   } catch {

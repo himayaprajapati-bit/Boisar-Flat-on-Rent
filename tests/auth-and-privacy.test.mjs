@@ -33,6 +33,13 @@ import {
   resolvePublicPropertyImage,
 } from "../src/lib/data/filters.ts";
 import {
+  detectAdFormatFromUrl,
+  pickAuthPosterAd,
+  pickDashboardAds,
+  pickHomepageAdForSlot,
+} from "../src/lib/data/ad-helpers.ts";
+import { getCategoryImage, getLocationImage } from "../src/lib/data/media-maps.ts";
+import {
   hashPassword,
   verifyPassword,
   signStorageUrlParams,
@@ -443,4 +450,112 @@ test("Public storefront pages fetch via local data layer with security headers a
     "utf8"
   );
   assert.match(dealStatusApi, /deal\.agent_id !== agentRow\.id/);
+});
+
+test("Advertisements CMS defaults support PNG/JPEG/WEBP/GIF, auth posters, and dashboard orientation", () => {
+  const sampleAds = [
+    {
+      id: "ad-1",
+      title: "Bank Offer",
+      subtitle: "",
+      sponsorName: "FinTrust Bank",
+      placement: "homepage",
+      sectionSlot: "before_locations",
+      imageUrl: "/images/ads/ad-bank-offer.png",
+      verticalImageUrl: "/images/ads/ad-vertical-bank.png",
+      mediaFormat: "png",
+      ctaText: "Apply",
+      targetUrl: "/properties",
+      tags: ["Bank"],
+      isActive: true,
+      sortOrder: 1,
+      isFictionalDemo: true,
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    },
+    {
+      id: "ad-2",
+      title: "Login Poster",
+      subtitle: "",
+      sponsorName: "Partner",
+      placement: "auth_login",
+      sectionSlot: "any",
+      imageUrl: "/images/ads/poster-login-dreamhome.jpg",
+      verticalImageUrl: "/images/ads/poster-login-dreamhome.jpg",
+      mediaFormat: "jpeg",
+      ctaText: "Explore",
+      targetUrl: "/properties",
+      tags: ["Verified"],
+      isActive: true,
+      sortOrder: 2,
+      isFictionalDemo: true,
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    },
+    {
+      id: "ad-3",
+      title: "Signup Poster",
+      subtitle: "",
+      sponsorName: "Partner",
+      placement: "auth_signup",
+      sectionSlot: "any",
+      imageUrl: "/images/ads/poster-signup-keys.jpg",
+      verticalImageUrl: "/images/ads/poster-signup-keys.jpg",
+      mediaFormat: "jpeg",
+      ctaText: "Start",
+      targetUrl: "/locations",
+      tags: ["Homes"],
+      isActive: true,
+      sortOrder: 3,
+      isFictionalDemo: true,
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    },
+    {
+      id: "ad-4",
+      title: "Broker GIF Promo",
+      subtitle: "",
+      sponsorName: "SwiftLease",
+      placement: "dashboard",
+      sectionSlot: "any",
+      imageUrl: "/images/ads/ad-rent-rewards.gif",
+      verticalImageUrl: "/images/ads/ad-vertical-broker.gif",
+      mediaFormat: "gif",
+      ctaText: "Boost",
+      targetUrl: "/properties",
+      tags: ["GIF"],
+      isActive: true,
+      sortOrder: 4,
+      isFictionalDemo: true,
+      updatedAt: "2026-12-01T00:00:00.000Z",
+    },
+  ];
+
+  assert.equal(detectAdFormatFromUrl("/uploads/ads/sample.gif"), "gif");
+  assert.equal(detectAdFormatFromUrl("/uploads/ads/sample.webp"), "webp");
+  assert.equal(detectAdFormatFromUrl("/uploads/ads/sample.jpg"), "jpeg");
+
+  assert.equal(pickAuthPosterAd(sampleAds, "login")?.placement, "auth_login");
+  assert.equal(pickAuthPosterAd(sampleAds, "signup")?.placement, "auth_signup");
+  assert.equal(pickHomepageAdForSlot(sampleAds, "before_locations", 0)?.id, "ad-1");
+  assert.equal(pickDashboardAds(sampleAds).length >= 1, true);
+
+  assert.equal(getCategoryImage("1-rk", "residential"), "/images/cat-1rk.jpg");
+  assert.equal(getCategoryImage("chawl", "residential"), "/images/cat-chawl.jpg");
+  assert.equal(getLocationImage("faridabad"), "/images/loc-faridabad.jpg");
+  assert.equal(getLocationImage("delhi"), "/images/loc-delhi.jpg");
+  assert.equal(getLocationImage("mumbai"), "/images/loc-mumbai.jpg");
+
+  const storeSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/lib/local-db/store.ts"),
+    "utf8"
+  );
+  assert.match(storeSrc, /createDefaultAdvertisements/);
+  assert.match(storeSrc, /dashboard_ad_config/);
+  assert.match(storeSrc, /ad-rent-rewards\.gif/);
+  assert.match(storeSrc, /ad-home-shield\.webp/);
+
+  const adsApiSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/app/api/super-admin/advertisements/route.ts"),
+    "utf8"
+  );
+  assert.match(adsApiSrc, /requireStaffRolesApi\(\["super_admin"\]\)/);
+  assert.match(adsApiSrc, /set_dashboard_orientation/);
 });

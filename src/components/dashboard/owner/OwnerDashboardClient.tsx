@@ -21,6 +21,9 @@ import {
   OwnerInitialData,
   OwnerOnboardingWizard,
 } from "./OwnerOnboardingWizard";
+import { DashboardProfileShowcase } from "@/components/dashboard/DashboardProfileShowcase";
+import { DashboardWorkspaceFrame } from "@/components/dashboard/DashboardWorkspaceFrame";
+import { AdvertisementItem, DashboardAdOrientation } from "@/lib/data/ad-helpers";
 import { formatDateIN, formatINR } from "@/lib/utils";
 
 type OwnerTab =
@@ -35,6 +38,9 @@ type OwnerTab =
 export interface OwnerDashboardData {
   fullName: string;
   email: string;
+  avatarUrl: string | null;
+  dashboardAds: AdvertisementItem[];
+  dashboardAdOrientation: DashboardAdOrientation;
   kycVerified: boolean;
   onboardingComplete: boolean;
   initialOnboarding: OwnerInitialData;
@@ -192,6 +198,67 @@ export function OwnerDashboardClient({ data }: { data: OwnerDashboardData }) {
           </div>
         )}
 
+        {/* Personal Profile Showcase */}
+        <DashboardProfileShowcase
+          roleLabel="Property Owner"
+          fullName={data.fullName}
+          email={data.email}
+          mobile={data.initialOnboarding.mobile}
+          avatarUrl={data.avatarUrl}
+          fallbackAvatar="/images/avatars/owner-1.png"
+          badgeText={
+            data.kycVerified
+              ? "KYC Verified"
+              : data.onboardingComplete
+              ? "KYC Submitted"
+              : "Setup Pending"
+          }
+          badgeTone={
+            data.kycVerified
+              ? "emerald"
+              : data.onboardingComplete
+              ? "blue"
+              : "amber"
+          }
+          details={[
+            {
+              label: "Preferred Contact",
+              value: data.initialOnboarding.preferredContactMethod.toUpperCase(),
+            },
+            {
+              label: "Verification",
+              value: `${data.initialOnboarding.emailVerified ? "Email Verified" : "Email Pending"} · ${data.initialOnboarding.mobileVerified ? "Mobile Verified" : "Mobile Pending"}`,
+            },
+            {
+              label: "Documents On File",
+              value:
+                data.initialOnboarding.identityDocPath &&
+                data.initialOnboarding.ownershipProofPath
+                  ? "ID & Ownership Uploaded"
+                  : "Pending Document Upload",
+            },
+            {
+              label: "Residential Address",
+              value: data.initialOnboarding.residentialAddress || "Not set yet",
+            },
+          ]}
+          stats={[
+            { label: "Properties", value: data.properties.length },
+            { label: "Enquiries", value: data.enquiries.length },
+            { label: "Deals", value: data.deals.length },
+            {
+              label: "Alerts",
+              value: data.notifications.filter((n) => !n.readAt).length,
+              highlight: true,
+            },
+          ]}
+          onEditProfile={() => setActiveTab("profile")}
+        />
+
+        <DashboardWorkspaceFrame
+          ads={data.dashboardAds}
+          orientation={data.dashboardAdOrientation}
+        >
         {/* Navigation Tabs */}
         <div className="flex flex-wrap gap-2">
           {TABS.map((t) => {
@@ -532,6 +599,7 @@ export function OwnerDashboardClient({ data }: { data: OwnerDashboardData }) {
             </form>
           </div>
         )}
+        </DashboardWorkspaceFrame>
       </div>
     </div>
   );

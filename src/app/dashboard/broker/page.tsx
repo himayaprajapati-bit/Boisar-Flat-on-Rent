@@ -5,6 +5,7 @@ import {
   BrokerDashboardClient,
   BrokerDashboardData,
 } from "@/components/dashboard/broker/BrokerDashboardClient";
+import { loadDashboardVisualContext } from "@/lib/data/advertisements";
 
 export default async function BrokerDashboardPage() {
   const ctx = await requireRole(["broker"], { requireApprovedBroker: true });
@@ -50,10 +51,17 @@ export default async function BrokerDashboardPage() {
 
   const prof = profRes.data;
   const brok = brokRes.data;
+  const visualCtx = await loadDashboardVisualContext(
+    supabase,
+    prof?.avatar_path
+  );
 
   const data: BrokerDashboardData = {
     fullName: prof?.full_name || ctx.fullName,
     email: ctx.email,
+    avatarUrl: visualCtx.avatarUrl,
+    dashboardAds: visualCtx.dashboardAds,
+    dashboardAdOrientation: visualCtx.dashboardAdOrientation,
     businessName: brok?.business_name || "",
     dbConnected: taxonomies.fromDatabase && !profRes.error,
     locations: taxonomies.locations,

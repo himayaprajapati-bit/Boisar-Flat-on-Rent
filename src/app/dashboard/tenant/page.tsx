@@ -6,6 +6,7 @@ import {
   TenantDashboardData,
 } from "@/components/dashboard/tenant/TenantDashboardClient";
 import { SavedRequirementItem } from "@/components/dashboard/tenant/TenantRequirementWizard";
+import { loadDashboardVisualContext } from "@/lib/data/advertisements";
 
 export default async function TenantDashboardPage() {
   const ctx = await requireRole(["tenant"]);
@@ -255,9 +256,17 @@ export default async function TenantDashboardPage() {
       ? profileRow.preferred_contact_method
       : "phone";
 
+  const visualCtx = await loadDashboardVisualContext(
+    supabase,
+    profileRow?.avatar_path
+  );
+
   const data: TenantDashboardData = {
     fullName: profileRow?.full_name || ctx.fullName,
     email: ctx.email,
+    avatarUrl: visualCtx.avatarUrl,
+    dashboardAds: visualCtx.dashboardAds,
+    dashboardAdOrientation: visualCtx.dashboardAdOrientation,
     dbConnected,
     initialProfile: {
       email: ctx.email,

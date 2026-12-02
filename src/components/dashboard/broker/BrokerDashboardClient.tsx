@@ -19,6 +19,9 @@ import {
   BrokerInitialData,
   BrokerOnboardingWizard,
 } from "./BrokerOnboardingWizard";
+import { DashboardProfileShowcase } from "@/components/dashboard/DashboardProfileShowcase";
+import { DashboardWorkspaceFrame } from "@/components/dashboard/DashboardWorkspaceFrame";
+import { AdvertisementItem, DashboardAdOrientation } from "@/lib/data/ad-helpers";
 import { TaxonomyLocation } from "@/lib/data/taxonomies";
 import { formatDateIN, formatINR } from "@/lib/utils";
 
@@ -33,6 +36,9 @@ type BrokerTab =
 export interface BrokerDashboardData {
   fullName: string;
   email: string;
+  avatarUrl: string | null;
+  dashboardAds: AdvertisementItem[];
+  dashboardAdOrientation: DashboardAdOrientation;
   businessName: string;
   dbConnected: boolean;
   initialOnboarding: BrokerInitialData;
@@ -116,6 +122,51 @@ export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
           </div>
         </div>
 
+        {/* Personal Profile Showcase */}
+        <DashboardProfileShowcase
+          roleLabel="Channel Partner Broker"
+          fullName={data.fullName}
+          email={data.email}
+          mobile={data.initialOnboarding.mobile}
+          avatarUrl={data.avatarUrl}
+          fallbackAvatar="/images/avatars/broker-1.png"
+          badgeText={
+            data.initialOnboarding.approvalStatus === "approved"
+              ? "Approved Broker"
+              : data.initialOnboarding.approvalStatus
+          }
+          badgeTone="emerald"
+          details={[
+            {
+              label: "Agency / Business",
+              value: data.initialOnboarding.businessName || "Independent Advisor",
+            },
+            {
+              label: "RERA Registration",
+              value: data.initialOnboarding.reraRegistrationNumber || "Pending",
+            },
+            {
+              label: "Specialization",
+              value: `${data.initialOnboarding.propertySpecialization} (${data.initialOnboarding.experienceYears} yrs)`,
+            },
+            {
+              label: "Office Address",
+              value: data.initialOnboarding.businessAddress || "Not provided yet",
+            },
+          ]}
+          stats={[
+            { label: "Listings", value: data.listings.length },
+            { label: "Enquiries", value: data.enquiries.length },
+            { label: "Service Hubs", value: data.initialOnboarding.serviceLocationIds.length },
+            { label: "Alerts", value: data.notifications.length, highlight: true },
+          ]}
+          onEditProfile={() => setActiveTab("profile")}
+        />
+
+        <DashboardWorkspaceFrame
+          ads={data.dashboardAds}
+          orientation={data.dashboardAdOrientation}
+        >
         <div className="flex flex-wrap gap-2">
           {TABS.map((t) => {
             const Icon = t.icon;
@@ -311,6 +362,7 @@ export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
             )}
           </div>
         )}
+        </DashboardWorkspaceFrame>
       </div>
     </div>
   );

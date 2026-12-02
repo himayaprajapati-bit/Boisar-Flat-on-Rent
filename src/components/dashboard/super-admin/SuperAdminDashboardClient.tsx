@@ -11,15 +11,18 @@ import {
   KeyRound,
   Lock,
   LogOut,
+  Megaphone,
   Settings,
   ShieldCheck,
   UserPlus,
   Users,
 } from "lucide-react";
 import { AppRole, ROLE_LABELS } from "@/lib/auth/roles";
+import { AdvertisementItem, DashboardAdOrientation } from "@/lib/data/ad-helpers";
+import { SuperAdminAdsPanel } from "./SuperAdminAdsPanel";
 import { formatDateIN } from "@/lib/utils";
 
-type SuperTab = "users" | "settings" | "security_mfa" | "audit_health";
+type SuperTab = "users" | "advertisements" | "settings" | "security_mfa" | "audit_health";
 
 export interface SuperAdminDashboardData {
   fullName: string;
@@ -55,6 +58,8 @@ export interface SuperAdminDashboardData {
     table: string;
     count: number;
   }[];
+  advertisements: AdvertisementItem[];
+  dashboardAdOrientation: DashboardAdOrientation;
 }
 
 export function SuperAdminDashboardClient({
@@ -278,6 +283,7 @@ export function SuperAdminDashboardClient({
         <div className="flex flex-wrap gap-2">
           {[
             { id: "users" as const, label: "Admins & Role Provisioning", icon: Users },
+            { id: "advertisements" as const, label: "Advertisements & Posters", icon: Megaphone },
             { id: "settings" as const, label: "System & Integrations", icon: Settings },
             { id: "security_mfa" as const, label: "Security & Admin MFA", icon: KeyRound },
             { id: "audit_health" as const, label: "Audit Logs & DB/Storage", icon: Database },
@@ -602,6 +608,15 @@ export function SuperAdminDashboardClient({
               </div>
             )}
           </div>
+        )}
+
+        {/* ADVERTISEMENTS & POSTER CMS */}
+        {activeTab === "advertisements" && (
+          <SuperAdminAdsPanel
+            initialAds={data.advertisements}
+            initialOrientation={data.dashboardAdOrientation}
+            onNotice={setNotice}
+          />
         )}
 
         {/* AUDIT LOGS & DB/STORAGE HEALTH */}

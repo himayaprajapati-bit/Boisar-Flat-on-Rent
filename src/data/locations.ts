@@ -42,8 +42,29 @@ export const LOCATIONS: LocationNode[] = [
     isActive: true,
     tagline: "Modern gated apartments and high-street commercial districts in Surat.",
   },
+  {
+    id: "state-dl",
+    name: "Delhi NCR",
+    slug: "delhi-ncr",
+    level: "state",
+    parentId: null,
+    sortOrder: 5,
+    isActive: true,
+    tagline: "Metro-connected capital residential enclaves, builder floors, and commercial hubs.",
+  },
 
   // CITIES / DISTRICTS
+  {
+    id: "city-delhi",
+    name: "Delhi",
+    slug: "delhi",
+    level: "city",
+    parentId: "state-dl",
+    sortOrder: 0,
+    isActive: true,
+    tagline: "South & West Delhi builder floors, Connaught Place offices, and Metro-linked colonies.",
+    highlights: ["Delhi Metro access", "South Delhi builder floors", "CP & Aerocity business hubs"],
+  },
   {
     id: "city-faridabad",
     name: "Faridabad",
@@ -244,6 +265,23 @@ export const LOCATIONS: LocationNode[] = [
     slug: `surat-${name.toLowerCase().replace(/\s+/g, "-")}`,
     level: "locality" as const,
     parentId: "city-surat",
+    sortOrder: idx + 1,
+    isActive: true,
+  })),
+  // G. DELHI NCR — DELHI LOCALITIES
+  ...[
+    "Connaught Place",
+    "Saket",
+    "Dwarka",
+    "Rohini",
+    "Vasant Kunj",
+    "South Extension",
+  ].map((name, idx) => ({
+    id: `loc-del-${idx + 1}`,
+    name,
+    slug: `delhi-${name.toLowerCase().replace(/\s+/g, "-")}`,
+    level: "locality" as const,
+    parentId: "city-delhi",
     sortOrder: idx + 1,
     isActive: true,
   })),

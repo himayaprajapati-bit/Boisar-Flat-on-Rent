@@ -4,6 +4,7 @@ import {
   OwnerDashboardClient,
   OwnerDashboardData,
 } from "@/components/dashboard/owner/OwnerDashboardClient";
+import { loadDashboardVisualContext } from "@/lib/data/advertisements";
 
 export default async function OwnerDashboardPage() {
   const ctx = await requireRole(["owner"]);
@@ -181,9 +182,17 @@ export default async function OwnerDashboardPage() {
       ? profileRow.preferred_contact_method
       : "phone";
 
+  const visualCtx = await loadDashboardVisualContext(
+    supabase,
+    profileRow?.avatar_path
+  );
+
   const data: OwnerDashboardData = {
     fullName: profileRow?.full_name || ctx.fullName,
     email: ctx.email,
+    avatarUrl: visualCtx.avatarUrl,
+    dashboardAds: visualCtx.dashboardAds,
+    dashboardAdOrientation: visualCtx.dashboardAdOrientation,
     kycVerified: Boolean(ownerRow?.kyc_verified),
     onboardingComplete: Boolean(
       ownerRow?.declaration_accepted &&

@@ -5,6 +5,10 @@ import {
   SuperAdminDashboardClient,
   SuperAdminDashboardData,
 } from "@/components/dashboard/super-admin/SuperAdminDashboardClient";
+import {
+  loadAllAdvertisements,
+  loadDashboardAdOrientation,
+} from "@/lib/data/advertisements";
 
 export default async function SuperAdminDashboardPage() {
   const ctx = await requireRole(["super_admin"]);
@@ -18,6 +22,8 @@ export default async function SuperAdminDashboardPage() {
     enqCount,
     dealCount,
     ledgerCount,
+    advertisements,
+    dashboardAdOrientation,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -34,6 +40,8 @@ export default async function SuperAdminDashboardPage() {
     supabase.from("enquiries").select("id", { count: "exact", head: true }),
     supabase.from("deals").select("id", { count: "exact", head: true }),
     supabase.from("financial_ledger").select("id", { count: "exact", head: true }),
+    loadAllAdvertisements(),
+    loadDashboardAdOrientation(),
   ]);
 
   const users: SuperAdminDashboardData["users"] = (usersRes.data || []).map((u) => {
@@ -80,6 +88,8 @@ export default async function SuperAdminDashboardPage() {
       { table: "deals", count: dealCount.count || 0 },
       { table: "financial_ledger", count: ledgerCount.count || 0 },
     ],
+    advertisements,
+    dashboardAdOrientation,
   };
 
   return <SuperAdminDashboardClient data={data} />;

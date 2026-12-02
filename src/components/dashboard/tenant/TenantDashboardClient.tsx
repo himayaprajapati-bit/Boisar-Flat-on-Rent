@@ -34,6 +34,9 @@ import {
   SavedRequirementItem,
   TenantRequirementWizard,
 } from "./TenantRequirementWizard";
+import { DashboardProfileShowcase } from "@/components/dashboard/DashboardProfileShowcase";
+import { DashboardWorkspaceFrame } from "@/components/dashboard/DashboardWorkspaceFrame";
+import { AdvertisementItem, DashboardAdOrientation } from "@/lib/data/ad-helpers";
 import { formatDateIN, formatINR } from "@/lib/utils";
 
 type TenantTab =
@@ -50,6 +53,9 @@ type TenantTab =
 export interface TenantDashboardData {
   fullName: string;
   email: string;
+  avatarUrl: string | null;
+  dashboardAds: AdvertisementItem[];
+  dashboardAdOrientation: DashboardAdOrientation;
   dbConnected: boolean;
   initialProfile: TenantProfileInitialData;
   locations: TaxonomyLocation[];
@@ -228,6 +234,51 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
           </div>
         )}
 
+        {/* Personal Profile Showcase */}
+        <DashboardProfileShowcase
+          roleLabel="Tenant Member"
+          fullName={data.fullName}
+          email={data.email}
+          mobile={data.initialProfile.mobile}
+          avatarUrl={data.avatarUrl}
+          fallbackAvatar="/images/avatars/tenant-1.png"
+          badgeText={
+            data.requirements.length > 0
+              ? `${data.requirements.length} Active Requirement`
+              : "Verified Tenant"
+          }
+          badgeTone="blue"
+          details={[
+            {
+              label: "Occupation",
+              value: data.initialProfile.occupation || "Not provided yet",
+            },
+            {
+              label: "Preferred Contact",
+              value: data.initialProfile.preferredContactMethod.toUpperCase(),
+            },
+            {
+              label: "Organisation / Business",
+              value: data.initialProfile.companyOrBusiness || "Individual",
+            },
+            {
+              label: "Household & Members",
+              value: `${data.initialProfile.familyComposition} (${data.initialProfile.adultsCount} Adults, ${data.initialProfile.childrenCount} Children)`,
+            },
+          ]}
+          stats={[
+            { label: "Requirements", value: data.requirements.length },
+            { label: "Matches", value: data.matches.length, highlight: true },
+            { label: "Shortlisted", value: data.savedProperties.length },
+            { label: "Enquiries", value: data.enquiries.length },
+          ]}
+          onEditProfile={() => setActiveTab("profile")}
+        />
+
+        <DashboardWorkspaceFrame
+          ads={data.dashboardAds}
+          orientation={data.dashboardAdOrientation}
+        >
         {/* Tabs */}
         <div className="flex flex-wrap gap-2">
           {TABS.map((t) => {
@@ -713,6 +764,7 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
             </form>
           </div>
         )}
+        </DashboardWorkspaceFrame>
       </div>
     </div>
   );

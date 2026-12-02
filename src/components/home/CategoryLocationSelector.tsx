@@ -11,6 +11,7 @@ import {
   filterLocalitiesByCity,
   filterStates,
 } from "@/lib/data/taxonomy-helpers";
+import { getCategoryImage, getLocationImage } from "@/lib/data/media-maps";
 import { PropertySegment } from "@/types/marketplace";
 
 export function LocationSelectorSection({
@@ -61,36 +62,56 @@ export function LocationSelectorSection({
           {cities.map((city) => {
             const localities = filterLocalitiesByCity(locations, city.slug);
             return (
-              <div key={city.id} className="card-surface p-5 space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-4 h-4 text-[#2563EB]" />
-                      <h3 className="text-lg font-bold text-[#10243E]">{city.name}</h3>
-                    </div>
-                    {city.tagline && (
-                      <p className="text-xs text-[#5B6B82] mt-1">{city.tagline}</p>
-                    )}
-                  </div>
-                  <Link
-                    href={`/locations/${city.slug}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline shrink-0"
-                  >
-                    <span>Explore</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
+              <div
+                key={city.id}
+                className="card-surface overflow-hidden flex flex-col sm:flex-row"
+              >
+                <div className="sm:w-44 h-40 sm:h-auto shrink-0 relative bg-slate-100">
+                  <img
+                    src={getLocationImage(city.slug)}
+                    alt={`${city.name} rental corridor`}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#10243E]/60 via-transparent to-transparent" />
+                  <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-white/90 text-[#10243E] text-[10px] font-bold">
+                    {localities.length} Localities
+                  </span>
                 </div>
 
-                <div className="flex flex-wrap gap-1.5">
-                  {localities.map((loc) => (
+                <div className="p-5 flex-1 space-y-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-[#2563EB]" />
+                        <h3 className="text-lg font-bold text-[#10243E]">
+                          {city.name}
+                        </h3>
+                      </div>
+                      {city.tagline && (
+                        <p className="text-xs text-[#5B6B82] mt-1">{city.tagline}</p>
+                      )}
+                    </div>
                     <Link
-                      key={loc.id}
-                      href={`/properties?state=${selectedState}&city=${city.slug}&locality=${loc.slug}`}
-                      className="px-2.5 py-1 rounded-lg bg-[#F7F9FC] hover:bg-blue-50 text-xs font-medium text-[#10243E] hover:text-[#2563EB] border border-[#E6ECF5] transition-colors"
+                      href={`/locations/${city.slug}`}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#2563EB] hover:underline shrink-0"
                     >
-                      {loc.name}
+                      <span>Explore</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </Link>
-                  ))}
+                  </div>
+
+                  <div className="flex flex-wrap gap-1.5">
+                    {localities.map((loc) => (
+                      <Link
+                        key={loc.id}
+                        href={`/properties?state=${selectedState}&city=${city.slug}&locality=${loc.slug}`}
+                        className="px-2.5 py-1 rounded-lg bg-[#F7F9FC] hover:bg-blue-50 text-xs font-medium text-[#10243E] hover:text-[#2563EB] border border-[#E6ECF5] transition-colors"
+                      >
+                        {loc.name}
+                      </Link>
+                    ))}
+                  </div>
                 </div>
               </div>
             );
@@ -126,7 +147,7 @@ export function CategorySelectorSection({
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <span className="text-xs font-semibold uppercase tracking-wider text-[#2563EB]">
-              Property Category Selector
+              Property Sector
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold text-[#10243E] mt-1">
               Find the Right Configuration for Home or Business
@@ -161,29 +182,42 @@ export function CategorySelectorSection({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {categories.map((cat) => (
             <Link
               key={cat.id}
               href={`/categories/${cat.slug}`}
-              className="card-surface card-surface-hover p-5 flex flex-col justify-between gap-3 group"
+              className="card-surface card-surface-hover overflow-hidden flex flex-col justify-between group"
             >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-[#10243E] group-hover:text-[#2563EB] transition-colors">
-                    {cat.name}
-                  </span>
-                  <ArrowRight className="w-4 h-4 text-[#5B6B82] group-hover:text-[#2563EB] group-hover:translate-x-0.5 transition-all" />
-                </div>
+              <div className="relative h-36 bg-slate-100 overflow-hidden">
+                <img
+                  src={getCategoryImage(cat.slug, cat.segment)}
+                  alt={cat.name}
+                  loading="lazy"
+                  className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#10243E]/70 via-[#10243E]/15 to-transparent" />
+                <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-md bg-white/90 text-[#10243E] text-[10px] font-bold uppercase tracking-wider">
+                  {cat.segment}
+                </span>
+                <span className="absolute bottom-2.5 left-3 right-3 text-sm font-bold text-white drop-shadow">
+                  {cat.name}
+                </span>
+              </div>
+
+              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                 {cat.description && (
-                  <p className="text-xs text-[#5B6B82] mt-2 leading-relaxed line-clamp-2">
+                  <p className="text-xs text-[#5B6B82] leading-relaxed line-clamp-2">
                     {cat.description}
                   </p>
                 )}
+                <div className="flex items-center justify-between pt-1">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
+                    Browse {cat.name}
+                  </span>
+                  <ArrowRight className="w-4 h-4 text-[#5B6B82] group-hover:text-[#2563EB] group-hover:translate-x-0.5 transition-all" />
+                </div>
               </div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
-                Browse {cat.name}
-              </span>
             </Link>
           ))}
         </div>

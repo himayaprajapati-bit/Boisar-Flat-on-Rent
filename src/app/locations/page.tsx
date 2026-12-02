@@ -9,6 +9,7 @@ import {
   loadPlatformTaxonomies,
 } from "@/lib/data/taxonomies";
 import { loadApprovedProperties } from "@/lib/data/marketplace";
+import { getLocationImage } from "@/lib/data/media-maps";
 
 export const dynamic = "force-dynamic";
 
@@ -62,25 +63,32 @@ export default async function LocationsPage() {
                       (p) => p.citySlug === city.slug
                     ).length;
                     return (
-                      <div key={city.id} className="card-surface p-6 space-y-4">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-2">
-                              <MapPin className="w-4 h-4 text-[#2563EB]" />
-                              <h3 className="text-xl font-bold text-[#10243E]">
-                                {city.name}
-                              </h3>
-                            </div>
-                            {city.tagline && (
-                              <p className="text-xs sm:text-sm text-[#5B6B82]">
-                                {city.tagline}
-                              </p>
-                            )}
-                          </div>
-                          <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-semibold shrink-0">
+                      <div key={city.id} className="card-surface overflow-hidden flex flex-col">
+                        <div className="relative h-44 bg-slate-100">
+                          <img
+                            src={getLocationImage(city.slug)}
+                            alt={`${city.name} corridor`}
+                            loading="lazy"
+                            className="w-full h-full object-cover"
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-[#10243E]/70 via-transparent to-transparent" />
+                          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/95 text-[#2563EB] text-xs font-semibold">
                             {count} {count === 1 ? "Listing" : "Listings"}
                           </span>
+                          <div className="absolute bottom-3 left-5 flex items-center gap-2 text-white">
+                            <MapPin className="w-4 h-4 text-[#FBBF24]" />
+                            <h3 className="text-xl font-bold drop-shadow">
+                              {city.name}
+                            </h3>
+                          </div>
                         </div>
+
+                        <div className="p-6 space-y-4">
+                          {city.tagline && (
+                            <p className="text-xs sm:text-sm text-[#5B6B82]">
+                              {city.tagline}
+                            </p>
+                          )}
 
                         <div className="flex flex-wrap gap-2">
                           {localities.map((loc) => (
@@ -94,14 +102,15 @@ export default async function LocationsPage() {
                           ))}
                         </div>
 
-                        <div className="pt-2 border-t border-[#EDF2F7] flex justify-end">
-                          <Link
-                            href={`/locations/${city.slug}`}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:underline"
-                          >
-                            <span>View {city.name} Landing Page</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </Link>
+                          <div className="pt-2 border-t border-[#EDF2F7] flex justify-end">
+                            <Link
+                              href={`/locations/${city.slug}`}
+                              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB] hover:underline"
+                            >
+                              <span>View {city.name} Landing Page</span>
+                              <ArrowRight className="w-3.5 h-3.5" />
+                            </Link>
+                          </div>
                         </div>
                       </div>
                     );

@@ -6,13 +6,19 @@ import {
   LocationSelectorSection,
 } from "@/components/home/CategoryLocationSelector";
 import {
+  BrokerTestimonialsSection,
   CtaSection,
   HowItWorksSection,
-  SampleTestimonialsSection,
+  OwnerTestimonialsSection,
+  TenantTestimonialsSection,
   WhyChooseUsSection,
 } from "@/components/home/TrustAndProcessSections";
+import { AdBannerSlot } from "@/components/ads/AdBannerSlot";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import { loadActiveAdvertisements } from "@/lib/data/advertisements";
+import { pickHomepageAdForSlot } from "@/lib/data/ad-helpers";
+import { getLocationImage } from "@/lib/data/media-maps";
 import {
   loadApprovedProperties,
   loadPublishedBlogs,
@@ -26,10 +32,11 @@ import { formatDateIN } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [propData, taxonomies, blogData] = await Promise.all([
+  const [propData, taxonomies, blogData, activeAds] = await Promise.all([
     loadApprovedProperties(),
     loadPlatformTaxonomies(),
     loadPublishedBlogs(),
+    loadActiveAdvertisements(),
   ]);
 
   const approved = propData.properties;
@@ -53,17 +60,26 @@ export default async function HomePage() {
 
   return (
     <div>
-      {/* 1 & 2: Premium Animated Hero + Property Search Bar */}
+      {/* 1 & 2: Animated Multi-Image Hero + Property Search Bar */}
       <HeroSection
         locations={taxonomies.locations}
         categories={taxonomies.categories}
       />
 
+      {/* Sponsored Ad Slot 1 */}
+      <AdBannerSlot ad={pickHomepageAdForSlot(activeAds, "before_locations", 0)} />
+
       {/* 3: Interactive Hierarchical Location Selector */}
       <LocationSelectorSection locations={taxonomies.locations} />
 
-      {/* 4: Interactive Property Category Selector */}
+      {/* Sponsored Ad Slot 2 */}
+      <AdBannerSlot ad={pickHomepageAdForSlot(activeAds, "before_categories", 1)} />
+
+      {/* 4: Property Sector Category Selector with Images */}
       <CategorySelectorSection categories={taxonomies.categories} />
+
+      {/* Sponsored Ad Slot 3 */}
+      <AdBannerSlot ad={pickHomepageAdForSlot(activeAds, "before_featured", 2)} />
 
       {/* 5: Featured Properties */}
       <section className="py-16 bg-white border-y border-[#E6ECF5]">
@@ -87,13 +103,16 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Sponsored Ad Slot 4 */}
+      <AdBannerSlot ad={pickHomepageAdForSlot(activeAds, "before_recent", 3)} />
+
       {/* 6: Recently Added Properties */}
       <section className="py-16 bg-[#F7F9FC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
             eyebrow="Fresh on Marketplace"
             title="Recently Added Properties"
-            description="Newly approved rental opportunities across Boisar, Palghar, Mumbai, Goa, Faridabad, and Surat."
+            description="Newly approved rental opportunities across Boisar, Palghar, Mumbai, Delhi, Faridabad, Goa, and Surat."
             actionLabel="Browse Latest"
             actionHref="/properties?sort=newest"
           />
@@ -105,13 +124,16 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 7: Popular Locations */}
+      {/* Sponsored Ad Slot 5 */}
+      <AdBannerSlot ad={pickHomepageAdForSlot(activeAds, "before_corridors", 0)} />
+
+      {/* 7: Active Corridors / Popular Locations with Location Imagery */}
       <section className="py-16 bg-white border-y border-[#E6ECF5]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
             eyebrow="Active Service Corridors"
             title="Popular Rental Locations"
-            description="Dedicated operations support across six high-demand Indian residential and commercial hubs."
+            description="Dedicated operations support across high-demand Indian residential and commercial hubs including Delhi, Faridabad, Mumbai, Palghar, Goa, and Surat."
             actionLabel="All Locations"
             actionHref="/locations"
           />
@@ -122,28 +144,34 @@ export default async function HomePage() {
                 <Link
                   key={city.id}
                   href={`/locations/${city.slug}`}
-                  className="card-surface card-surface-hover p-6 flex flex-col justify-between gap-4 group"
+                  className="card-surface card-surface-hover overflow-hidden flex flex-col justify-between group"
                 >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center group-hover:bg-[#2563EB] group-hover:text-white transition-colors">
-                        <MapPin className="w-5 h-5" />
-                      </span>
-                      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#F7F9FC] text-[#10243E] border border-[#E6ECF5]">
-                        {count} {count === 1 ? "Listing" : "Listings"}
-                      </span>
+                  <div className="relative h-44 bg-slate-100 overflow-hidden">
+                    <img
+                      src={getLocationImage(city.slug)}
+                      alt={`${city.name} real estate corridor`}
+                      loading="lazy"
+                      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#10243E]/75 via-[#10243E]/20 to-transparent" />
+                    <span className="absolute top-3 right-3 text-xs font-semibold px-2.5 py-1 rounded-full bg-white/95 text-[#10243E] shadow-sm">
+                      {count} {count === 1 ? "Listing" : "Listings"}
+                    </span>
+                    <div className="absolute bottom-3 left-4 right-4 flex items-center gap-2 text-white">
+                      <MapPin className="w-4 h-4 text-[#FBBF24] shrink-0" />
+                      <h3 className="text-lg font-bold drop-shadow">{city.name}</h3>
                     </div>
-                    <h3 className="text-lg font-bold text-[#10243E] group-hover:text-[#2563EB] transition-colors">
-                      {city.name}
-                    </h3>
+                  </div>
+
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-3">
                     <p className="text-xs sm:text-sm text-[#5B6B82] leading-relaxed">
                       {city.tagline}
                     </p>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB]">
+                      <span>View Localities &amp; Homes</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
                   </div>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2563EB]">
-                    <span>View Localities &amp; Homes</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
                 </Link>
               );
             })}
@@ -151,13 +179,16 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Sponsored Ad Slot 6 */}
+      <AdBannerSlot ad={pickHomepageAdForSlot(activeAds, "before_residential", 1)} />
+
       {/* 8: Residential Properties */}
       <section className="py-16 bg-[#F7F9FC]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
             eyebrow="Homes & Apartments"
             title="Residential Properties"
-            description="From smart 1 RK & 1 BHK flats to 3 BHK apartments, independent floors, and coastal villas."
+            description="From smart 1 RK, Chawl & 1 BHK flats to 3 BHK apartments, independent floors, and coastal villas."
             actionLabel="All Residential"
             actionHref="/properties/residential"
           />
@@ -168,6 +199,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Sponsored Ad Slot 7 */}
+      <AdBannerSlot ad={pickHomepageAdForSlot(activeAds, "before_commercial", 2)} />
 
       {/* 9: Commercial Properties */}
       <section className="py-16 bg-white border-y border-[#E6ECF5]">
@@ -186,6 +220,9 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Sponsored Ad Slot 8 */}
+      <AdBannerSlot ad={pickHomepageAdForSlot(activeAds, "before_offers", 3)} />
 
       {/* 10: Brokerage-Free Offers */}
       <section className="py-16 bg-[#F7F9FC]">
@@ -221,14 +258,29 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* Sponsored Ad Slot 9 */}
+      <AdBannerSlot ad={pickHomepageAdForSlot(activeAds, "before_how_it_works", 0)} />
+
       {/* 11: How Flat on Rent Works */}
       <HowItWorksSection />
 
       {/* 12: Why Choose Us */}
       <WhyChooseUsSection />
 
-      {/* 13: Sample Illustrative Testimonials */}
-      <SampleTestimonialsSection />
+      {/* Sponsored Ad Slot 10 */}
+      <AdBannerSlot ad={pickHomepageAdForSlot(activeAds, "before_testimonials", 1)} />
+
+      {/* 13A: Property Owner Testimonials (Sliding) */}
+      <OwnerTestimonialsSection />
+
+      {/* 13B: Tenants Testimonials (Sliding) */}
+      <TenantTestimonialsSection />
+
+      {/* 13C: Brokers Testimonials (Sliding) */}
+      <BrokerTestimonialsSection />
+
+      {/* Sponsored Ad Slot 11 */}
+      <AdBannerSlot ad={pickHomepageAdForSlot(activeAds, "before_blogs", 2)} />
 
       {/* 14: Latest Blogs */}
       <section className="py-16 bg-white border-t border-[#E6ECF5]">
