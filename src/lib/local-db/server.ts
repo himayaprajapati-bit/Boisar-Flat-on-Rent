@@ -34,12 +34,15 @@ export async function createSessionCookieValue(userId: string, email: string): P
     role === "broker"
       ? db.broker_profiles.find((b) => b.user_id === userId)
       : undefined;
+  const profileRow = db.profiles.find((p) => p.id === userId);
+  const sessionEpoch = Number(profileRow?.session_epoch ?? 1);
 
   return signEdgeSessionToken({
     userId,
     email,
     role,
     brokerApproved: brokerRow?.approval_status === "approved",
+    sessionEpoch,
     exp: Date.now() + SESSION_TTL_MS,
   });
 }
@@ -55,7 +58,14 @@ export async function resolveLocalUserFromCookieToken(
   if (!userRow) return null;
 
   const profileRow = db.profiles.find((p) => p.id === payload.userId);
-  if (profileRow && profileRow.is_active === false) {
+  if (profileRow && (profileRow.is_active === false || profileRow.is_locked === true)) {
+    return null;
+  }
+  if (
+    payload.sessionEpoch !== undefined &&
+    profileRow?.session_epoch !== undefined &&
+    payload.sessionEpoch < Number(profileRow.session_epoch)
+  ) {
     return null;
   }
 

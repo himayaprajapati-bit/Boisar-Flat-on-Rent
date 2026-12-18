@@ -201,6 +201,7 @@ export function OwnerDashboardClient({ data }: { data: OwnerDashboardData }) {
         {/* Personal Profile Showcase */}
         <DashboardProfileShowcase
           roleLabel="Property Owner"
+          themeAccent="emerald"
           fullName={data.fullName}
           email={data.email}
           mobile={data.initialOnboarding.mobile}

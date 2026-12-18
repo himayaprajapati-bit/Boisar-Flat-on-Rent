@@ -6,6 +6,15 @@ import { PROPERTY_CATEGORIES } from "@/data/categories";
 import { DEMO_PROPERTIES } from "@/data/properties";
 import { BLOG_POSTS } from "@/data/blogs";
 import { hashPassword } from "./crypto";
+import {
+  createDefaultCrmLeads,
+  createDefaultGovernanceSetting,
+  createDefaultRegionalAds,
+  createDefaultRegionalAssignments,
+  createDefaultRolePermissions,
+  createDefaultSubscriptionPlans,
+  createDefaultUserSubscriptions,
+} from "./enterprise-seeds";
 
 export type DbRow = Record<string, unknown>;
 
@@ -49,6 +58,14 @@ export interface LocalDbSchema {
   blog_posts: DbRow[];
   system_settings: DbRow[];
   advertisements: DbRow[];
+  advertisement_events: DbRow[];
+  subscription_plans: DbRow[];
+  user_subscriptions: DbRow[];
+  subscription_payments: DbRow[];
+  crm_leads: DbRow[];
+  regional_admin_assignments: DbRow[];
+  role_permissions: DbRow[];
+  login_history: DbRow[];
   audit_logs: DbRow[];
 }
 
@@ -307,6 +324,8 @@ function createInitialDb(): LocalDbSchema {
     { role: "operations_admin", email: "ops@flatonrent.local", fullName: "Neha Verma", mobile: "9810998877" },
     { role: "admin", email: "admin@flatonrent.local", fullName: "Arjun Mehta", mobile: "9820554433" },
     { role: "super_admin", email: "superadmin@flatonrent.local", fullName: "Kavita Nair", mobile: "9819001122" },
+    { role: "regional_admin", email: "regional.palghar@flatonrent.local", fullName: "Sneha Joshi", mobile: "9820445566" },
+    { role: "regional_admin", email: "regional.surat@flatonrent.local", fullName: "Devendra Desai", mobile: "9825112233" },
   ];
 
   const auth_users: DbRow[] = [];
@@ -568,9 +587,14 @@ function createInitialDb(): LocalDbSchema {
       description: "Controls whether user dashboards (Owner/Tenant/Broker) render advertisements horizontally or vertically.",
       updated_at: now,
     },
+    createDefaultGovernanceSetting(now),
   ];
 
-  const advertisements = createDefaultAdvertisements(now);
+  const advertisements = [
+    ...createDefaultAdvertisements(now),
+    ...createDefaultRegionalAds(now),
+  ];
+  const { subscriptions, payments } = createDefaultUserSubscriptions(now);
 
   return {
     auth_users,
@@ -612,6 +636,14 @@ function createInitialDb(): LocalDbSchema {
     blog_posts,
     system_settings,
     advertisements,
+    advertisement_events: [],
+    subscription_plans: createDefaultSubscriptionPlans(now),
+    user_subscriptions: subscriptions,
+    subscription_payments: payments,
+    crm_leads: createDefaultCrmLeads(now),
+    regional_admin_assignments: createDefaultRegionalAssignments(now),
+    role_permissions: createDefaultRolePermissions(now),
+    login_history: [],
     audit_logs: [],
   };
 }
@@ -623,17 +655,135 @@ function ensureSchemaMigrations(db: LocalDbSchema): boolean {
   const now = new Date().toISOString();
 
   if (!Array.isArray(db.advertisements) || db.advertisements.length === 0) {
-    db.advertisements = createDefaultAdvertisements(now);
+    db.advertisements = [
+      ...createDefaultAdvertisements(now),
+      ...createDefaultRegionalAds(now),
+    ];
+    dirty = true;
+  } else {
+    // Enrich existing ad rows with new Enterprise CRM fields without overwriting custom ads
+    for (let i = 0; i < db.advertisements.length; i += 1) {
+      const ad = db.advertisements[i];
+      if (!ad.campaign_code) {
+        ad.campaign_code = `AD-2026-0${i + 1}`;
+        dirty = true;
+      }
+      if (!ad.approval_status) {
+        ad.approval_status = "approved";
+        ad.is_published = ad.is_active !== false;
+        ad.is_enabled = ad.is_active !== false;
+        ad.is_held = false;
+        ad.is_archived = false;
+        ad.region_slugs = Array.isArray(ad.region_slugs) ? ad.region_slugs : ["all"];
+        ad.start_date = String(ad.start_date || "2026-01-01");
+        ad.start_time = String(ad.start_time || "00:00");
+        ad.end_date = String(ad.end_date || "2028-12-31");
+        ad.end_time = String(ad.end_time || "23:59");
+        ad.recurrence_type = String(ad.recurrence_type || "monthly");
+        ad.priority = String(ad.priority || "normal");
+        ad.advertiser_category = String(ad.advertiser_category || "external");
+        ad.impressions = Number(ad.impressions ?? (120 + i * 75));
+        ad.clicks = Number(ad.clicks ?? (8 + i * 5));
+        ad.unique_reach = Number(ad.unique_reach ?? (95 + i * 60));
+        dirty = true;
+      }
+    }
+    const existingIds = new Set(db.advertisements.map((a) => String(a.id)));
+    for (const regAd of createDefaultRegionalAds(now)) {
+      if (!existingIds.has(String(regAd.id))) {
+        db.advertisements.push(regAd);
+        dirty = true;
+      }
+    }
+  }
+
+  if (!Array.isArray(db.advertisement_events)) {
+    db.advertisement_events = [];
+    dirty = true;
+  }
+  if (!Array.isArray(db.subscription_plans) || db.subscription_plans.length === 0) {
+    db.subscription_plans = createDefaultSubscriptionPlans(now);
+    dirty = true;
+  }
+  if (!Array.isArray(db.user_subscriptions) || db.user_subscriptions.length === 0) {
+    const { subscriptions, payments } = createDefaultUserSubscriptions(now);
+    db.user_subscriptions = subscriptions;
+    db.subscription_payments = payments;
+    dirty = true;
+  }
+  if (!Array.isArray(db.subscription_payments)) {
+    db.subscription_payments = [];
+    dirty = true;
+  }
+  if (!Array.isArray(db.crm_leads) || db.crm_leads.length === 0) {
+    db.crm_leads = createDefaultCrmLeads(now);
+    dirty = true;
+  }
+  if (!Array.isArray(db.regional_admin_assignments) || db.regional_admin_assignments.length === 0) {
+    db.regional_admin_assignments = createDefaultRegionalAssignments(now);
+    dirty = true;
+  }
+  if (!Array.isArray(db.role_permissions) || db.role_permissions.length === 0) {
+    db.role_permissions = createDefaultRolePermissions(now);
+    dirty = true;
+  }
+  if (!Array.isArray(db.login_history)) {
+    db.login_history = [];
     dirty = true;
   }
 
-  const hasAdConfig = Array.isArray(db.system_settings)
-    ? db.system_settings.some((s) => s.key === "dashboard_ad_config")
-    : false;
+  // Ensure fictional Regional Admin demo accounts exist cleanly in existing db.json
+  const regionalSeeds = [
+    { role: "regional_admin", email: "regional.palghar@flatonrent.local", fullName: "Sneha Joshi", mobile: "9820445566" },
+    { role: "regional_admin", email: "regional.surat@flatonrent.local", fullName: "Devendra Desai", mobile: "9825112233" },
+  ];
+  const existingEmails = new Set((db.auth_users || []).map((u) => String(u.email).toLowerCase()));
+  const demoPassHash = hashPassword("Password@123");
+  for (const regAcc of regionalSeeds) {
+    if (!existingEmails.has(regAcc.email)) {
+      const uid = deterministicUuid(`user:${regAcc.email}`);
+      db.auth_users.push({
+        id: uid,
+        email: regAcc.email,
+        password_hash: demoPassHash,
+        email_confirmed_at: now,
+        user_metadata: {
+          full_name: regAcc.fullName,
+          mobile: regAcc.mobile,
+          requested_role: regAcc.role,
+        },
+        created_at: now,
+      });
+      db.profiles.push({
+        id: uid,
+        full_name: regAcc.fullName,
+        email: regAcc.email,
+        mobile: regAcc.mobile,
+        preferred_contact_method: "phone",
+        avatar_path: null,
+        email_verified: true,
+        mobile_verified: true,
+        is_active: true,
+        created_at: now,
+        updated_at: now,
+      });
+      db.user_roles.push({
+        id: deterministicUuid(`role:${regAcc.email}:${regAcc.role}`),
+        user_id: uid,
+        role: regAcc.role,
+        is_primary: true,
+        granted_by: null,
+        created_at: now,
+      });
+      dirty = true;
+    }
+  }
+
   if (!Array.isArray(db.system_settings)) {
     db.system_settings = [];
     dirty = true;
   }
+  const hasAdConfig = db.system_settings.some((s) => s.key === "dashboard_ad_config");
   if (!hasAdConfig) {
     db.system_settings.push({
       key: "dashboard_ad_config",
@@ -641,6 +791,10 @@ function ensureSchemaMigrations(db: LocalDbSchema): boolean {
       description: "Controls whether user dashboards (Owner/Tenant/Broker) render advertisements horizontally or vertically.",
       updated_at: now,
     });
+    dirty = true;
+  }
+  if (!db.system_settings.some((s) => s.key === "platform_governance")) {
+    db.system_settings.push(createDefaultGovernanceSetting(now));
     dirty = true;
   }
 

@@ -24,6 +24,8 @@ const LOCAL_TEST_ACCOUNTS = [
   { label: "Broker", email: "broker@flatonrent.local" },
   { label: "Field Agent", email: "agent@flatonrent.local" },
   { label: "Operations Admin", email: "ops@flatonrent.local" },
+  { label: "Regional (Palghar)", email: "regional.palghar@flatonrent.local" },
+  { label: "Regional (Surat)", email: "regional.surat@flatonrent.local" },
   { label: "Admin", email: "admin@flatonrent.local" },
   { label: "Super Admin", email: "superadmin@flatonrent.local" },
 ];

@@ -7,7 +7,7 @@ const provisionStaffSchema = z.object({
   fullName: z.string().min(2),
   email: z.string().email(),
   mobile: z.string().regex(/^[6-9]\d{9}$/),
-  role: z.enum(["field_agent", "operations_admin", "admin", "super_admin"]),
+  role: z.enum(["field_agent", "operations_admin", "regional_admin", "admin", "super_admin"]),
   tempPassword: z.string().min(10, "Temporary password must be at least 10 characters"),
   confirmedAction: z.literal(true),
 });
@@ -22,6 +22,7 @@ const patchUserSchema = z.object({
       "broker",
       "field_agent",
       "operations_admin",
+      "regional_admin",
       "admin",
       "super_admin",
     ])

@@ -19,6 +19,7 @@ import {
   BrokerInitialData,
   BrokerOnboardingWizard,
 } from "./BrokerOnboardingWizard";
+import { BrokerSubscriptionAndAdsPanel } from "./BrokerSubscriptionAndAdsPanel";
 import { DashboardProfileShowcase } from "@/components/dashboard/DashboardProfileShowcase";
 import { DashboardWorkspaceFrame } from "@/components/dashboard/DashboardWorkspaceFrame";
 import { AdvertisementItem, DashboardAdOrientation } from "@/lib/data/ad-helpers";
@@ -29,6 +30,7 @@ type BrokerTab =
   | "overview"
   | "profile"
   | "listings"
+  | "subscription_ads"
   | "enquiries"
   | "tasks"
   | "notifications";
@@ -70,6 +72,7 @@ const TABS: { id: BrokerTab; label: string; icon: typeof Briefcase }[] = [
   { id: "overview", label: "Overview", icon: ClipboardList },
   { id: "profile", label: "Broker Profile", icon: Briefcase },
   { id: "listings", label: "My Listings", icon: Building2 },
+  { id: "subscription_ads", label: "Subscription & Ads", icon: Bell },
   { id: "enquiries", label: "Authorized Enquiries", icon: Calendar },
   { id: "tasks", label: "Assigned Tasks & History", icon: Activity },
   { id: "notifications", label: "Notifications", icon: Bell },
@@ -125,6 +128,7 @@ export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
         {/* Personal Profile Showcase */}
         <DashboardProfileShowcase
           roleLabel="Channel Partner Broker"
+          themeAccent="purple"
           fullName={data.fullName}
           email={data.email}
           mobile={data.initialOnboarding.mobile}
@@ -325,6 +329,8 @@ export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
             )}
           </div>
         )}
+
+        {activeTab === "subscription_ads" && <BrokerSubscriptionAndAdsPanel />}
 
         {activeTab === "tasks" && (
           <div className="card-surface p-6 space-y-3">

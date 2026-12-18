@@ -33,7 +33,9 @@ import {
   resolvePublicPropertyImage,
 } from "../src/lib/data/filters.ts";
 import {
+  computeAdLifecycleStatus,
   detectAdFormatFromUrl,
+  matchesRegionTarget,
   pickAuthPosterAd,
   pickDashboardAds,
   pickHomepageAdForSlot,
@@ -121,7 +123,15 @@ test("Local DB enforces immutability on financial_ledger and receipts and remove
   assert.match(querySrc, /Immutable records in/);
 
   assert.equal(pkgJson.includes("@supabase"), false);
-  assert.equal(fs.existsSync(path.join(process.cwd(), "supabase")), false);
+  assert.equal(
+    fs.existsSync(
+      path.join(
+        process.cwd(),
+        "supabase/migrations/20261218_enterprise_crm_blueprint.sql"
+      )
+    ),
+    true
+  );
   assert.equal(fs.existsSync(path.join(process.cwd(), "src/lib/supabase")), false);
 
   const walk = (dir) => {
@@ -453,8 +463,36 @@ test("Public storefront pages fetch via local data layer with security headers a
 });
 
 test("Advertisements CMS defaults support PNG/JPEG/WEBP/GIF, auth posters, and dashboard orientation", () => {
+  const baseEnterprise = {
+    campaignCode: "AD-2026-TST",
+    advertiserCategory: "external",
+    advertiserContact: "partner@flatonrent.local",
+    regionSlugs: ["all"],
+    citySlug: "",
+    mobileImageUrl: "/images/ads/ad-bank-offer.png",
+    openInNewTab: false,
+    startDate: "2025-01-01",
+    startTime: "00:00",
+    endDate: "2030-12-31",
+    endTime: "23:59",
+    recurrenceType: "monthly",
+    priority: "normal",
+    approvalStatus: "approved",
+    isPublished: true,
+    isEnabled: true,
+    isHeld: false,
+    isArchived: false,
+    rejectionReason: "",
+    remarks: "",
+    submittedByUserId: null,
+    impressions: 100,
+    clicks: 12,
+    uniqueReach: 90,
+  };
+
   const sampleAds = [
     {
+      ...baseEnterprise,
       id: "ad-1",
       title: "Bank Offer",
       subtitle: "",
@@ -473,6 +511,7 @@ test("Advertisements CMS defaults support PNG/JPEG/WEBP/GIF, auth posters, and d
       updatedAt: "2026-12-01T00:00:00.000Z",
     },
     {
+      ...baseEnterprise,
       id: "ad-2",
       title: "Login Poster",
       subtitle: "",
@@ -491,6 +530,7 @@ test("Advertisements CMS defaults support PNG/JPEG/WEBP/GIF, auth posters, and d
       updatedAt: "2026-12-01T00:00:00.000Z",
     },
     {
+      ...baseEnterprise,
       id: "ad-3",
       title: "Signup Poster",
       subtitle: "",
@@ -509,6 +549,7 @@ test("Advertisements CMS defaults support PNG/JPEG/WEBP/GIF, auth posters, and d
       updatedAt: "2026-12-01T00:00:00.000Z",
     },
     {
+      ...baseEnterprise,
       id: "ad-4",
       title: "Broker GIF Promo",
       subtitle: "",
@@ -573,4 +614,58 @@ test("Advertisements CMS defaults support PNG/JPEG/WEBP/GIF, auth posters, and d
   assert.equal(heroSrc.includes("Admin-Approved Listings Only"), false);
   assert.equal(heroSrc.includes("Owner Privacy"), false);
   assert.equal(heroSrc.includes("Initial Hubs"), false);
+});
+
+test("Enterprise CRM lifecycle, regional targeting, subscriptions, and Supabase SQL blueprint validate cleanly", () => {
+  const approvedUnpublished = {
+    approvalStatus: "approved",
+    isPublished: false,
+    isEnabled: true,
+    isHeld: false,
+    isArchived: false,
+    startDate: "2025-01-01",
+    startTime: "00:00",
+    endDate: "2030-12-31",
+    endTime: "23:59",
+  };
+  assert.equal(computeAdLifecycleStatus(approvedUnpublished), "approved");
+  assert.equal(
+    computeAdLifecycleStatus({ ...approvedUnpublished, isPublished: true, isHeld: true }),
+    "held"
+  );
+  assert.equal(
+    computeAdLifecycleStatus({
+      ...approvedUnpublished,
+      isPublished: true,
+      startDate: "2099-01-01",
+    }),
+    "scheduled"
+  );
+  assert.equal(
+    computeAdLifecycleStatus({
+      ...approvedUnpublished,
+      isPublished: true,
+      endDate: "2020-01-01",
+    }),
+    "expired"
+  );
+
+  assert.equal(matchesRegionTarget({ regionSlugs: ["palghar-district"] }, "palghar-district"), true);
+  assert.equal(matchesRegionTarget({ regionSlugs: ["palghar-district"] }, "surat"), false);
+  assert.equal(matchesRegionTarget({ regionSlugs: ["all"] }, "surat"), true);
+
+  assert.equal(getDashboardPathForRole("regional_admin"), "/dashboard/regional");
+  assert.equal(canAccessDashboardSegment("regional_admin", "/dashboard/regional"), true);
+  assert.equal(canAccessDashboardSegment("regional_admin", "/dashboard/super-admin"), false);
+
+  assert.equal(
+    fs.existsSync(path.join(process.cwd(), "supabase/migrations/20261218_enterprise_crm_blueprint.sql")),
+    true
+  );
+  const trackSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/app/api/ads/track/route.ts"),
+    "utf8"
+  );
+  assert.match(trackSrc, /sanitizeSafeTargetUrl/);
+  assert.match(trackSrc, /checkRateLimit/);
 });

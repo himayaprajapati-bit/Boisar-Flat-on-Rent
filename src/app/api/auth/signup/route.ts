@@ -38,6 +38,24 @@ export async function POST(request: Request) {
   const email = d.email.trim().toLowerCase();
   const db = getLocalDb();
 
+  const govRow = db.system_settings.find((s) => s.key === "platform_governance");
+  const govVal = (govRow?.value || {}) as {
+    maintenanceMode?: boolean;
+    registrationOpen?: boolean;
+  };
+  if (govVal.maintenanceMode) {
+    return NextResponse.json(
+      { error: "Platform is temporarily under maintenance. Registration paused." },
+      { status: 503 }
+    );
+  }
+  if (govVal.registrationOpen === false) {
+    return NextResponse.json(
+      { error: "Public registration is currently closed by Super Admin." },
+      { status: 403 }
+    );
+  }
+
   if (db.auth_users.some((u) => String(u.email).toLowerCase() === email)) {
     return NextResponse.json(
       { error: "An account with this email already exists." },

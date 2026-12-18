@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { useEffect } from "react";
 import { ArrowUpRight, Megaphone } from "lucide-react";
 import { AdvertisementItem } from "@/lib/data/ad-helpers";
 
@@ -13,7 +13,24 @@ export function AdBannerSlot({
   variant?: "horizontal" | "vertical";
   compact?: boolean;
 }) {
+  useEffect(() => {
+    if (!ad?.id || !ad.isActive) return;
+    fetch("/api/ads/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        adId: ad.id,
+        placement: variant,
+        regionSlug: ad.regionSlugs?.[0] || "all",
+      }),
+    }).catch(() => {});
+  }, [ad?.id, ad?.isActive, ad?.regionSlugs, variant]);
+
   if (!ad || !ad.isActive) return null;
+
+  const trackHref = `/api/ads/track?id=${encodeURIComponent(ad.id)}&placement=${encodeURIComponent(variant)}&region=${encodeURIComponent(ad.regionSlugs?.[0] || "all")}`;
+  const targetAttr = ad.openInNewTab ? "_blank" : undefined;
+  const relAttr = ad.openInNewTab ? "noopener noreferrer" : undefined;
 
   if (variant === "vertical") {
     const imgSrc = ad.verticalImageUrl || ad.imageUrl;
@@ -29,7 +46,7 @@ export function AdBannerSlot({
           </span>
         </div>
 
-        <Link href={ad.targetUrl || "/properties"} className="block group">
+        <a href={trackHref} target={targetAttr} rel={relAttr} className="block group">
           <div className="aspect-[420/520] bg-[#0F172A] overflow-hidden">
             <img
               src={imgSrc}
@@ -54,7 +71,7 @@ export function AdBannerSlot({
               <ArrowUpRight className="w-3.5 h-3.5" />
             </span>
           </div>
-        </Link>
+        </a>
       </aside>
     );
   }
@@ -62,8 +79,10 @@ export function AdBannerSlot({
   return (
     <div className={compact ? "py-2" : "py-4 bg-[#F7F9FC]/70 border-y border-[#E6ECF5]"}>
       <div className={compact ? "w-full" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"}>
-        <Link
-          href={ad.targetUrl || "/properties"}
+        <a
+          href={trackHref}
+          target={targetAttr}
+          rel={relAttr}
           className="block rounded-2xl overflow-hidden border border-[#DCE5F2] bg-white shadow-sm hover:shadow-md transition-all group"
         >
           <div className="flex items-center justify-between px-4 py-1.5 bg-[#10243E] text-[10px] font-semibold uppercase tracking-wider text-slate-200">
@@ -90,7 +109,7 @@ export function AdBannerSlot({
               className="w-full h-auto max-h-[175px] object-cover transition-transform duration-500 group-hover:scale-[1.01]"
             />
           </div>
-        </Link>
+        </a>
       </div>
     </div>
   );

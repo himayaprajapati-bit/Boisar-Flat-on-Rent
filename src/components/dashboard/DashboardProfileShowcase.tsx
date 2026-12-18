@@ -30,6 +30,7 @@ export function DashboardProfileShowcase({
   fallbackAvatar,
   badgeText,
   badgeTone = "emerald",
+  themeAccent = "blue",
   details,
   stats,
   onEditProfile,
@@ -42,6 +43,7 @@ export function DashboardProfileShowcase({
   fallbackAvatar: string;
   badgeText: string;
   badgeTone?: "emerald" | "blue" | "amber";
+  themeAccent?: "blue" | "emerald" | "purple" | "teal";
   details: ProfileDetailItem[];
   stats: ProfileStatItem[];
   onEditProfile?: () => void;
@@ -53,10 +55,19 @@ export function DashboardProfileShowcase({
       ? "bg-blue-50 text-[#2563EB] border-blue-200"
       : "bg-amber-50 text-amber-800 border-amber-200";
 
+  const coverGradient =
+    themeAccent === "emerald"
+      ? "from-[#064E3B] via-[#047857] to-[#10B981]"
+      : themeAccent === "purple"
+      ? "from-[#3B0764] via-[#5B21B6] to-[#7C3AED]"
+      : themeAccent === "teal"
+      ? "from-[#134E4A] via-[#0F766E] to-[#14B8A6]"
+      : "from-[#10243E] via-[#1D4ED8] to-[#0EA5E9]";
+
   return (
     <section className="card-surface overflow-hidden">
-      {/* Subtle Navy Cover Strip */}
-      <div className="h-20 bg-gradient-to-r from-[#10243E] via-[#1B3A63] to-[#2563EB] relative">
+      {/* Role-Themed Accent Cover Strip */}
+      <div className={`h-20 bg-gradient-to-r ${coverGradient} relative`}>
         <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px]" />
         <div className="relative h-full px-6 flex items-center justify-between text-white">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#FDE68A]">

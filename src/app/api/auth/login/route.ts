@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getDashboardPathForRole } from "@/lib/auth/roles";
@@ -6,7 +7,7 @@ import {
   LOCAL_SESSION_COOKIE,
   createSessionCookieValue,
 } from "@/lib/local-db/server";
-import { getLocalDb } from "@/lib/local-db/store";
+import { getLocalDb, persistLocalDb } from "@/lib/local-db/store";
 
 const LOCAL_ACCOUNT_ALIASES: Record<string, string> = {
   owner: "owner@flatonrent.local",
@@ -19,6 +20,12 @@ const LOCAL_ACCOUNT_ALIASES: Record<string, string> = {
   operations: "ops@flatonrent.local",
   operations_admin: "ops@flatonrent.local",
   "operations admin": "ops@flatonrent.local",
+  regional: "regional.palghar@flatonrent.local",
+  regional_admin: "regional.palghar@flatonrent.local",
+  "regional palghar": "regional.palghar@flatonrent.local",
+  "regional surat": "regional.surat@flatonrent.local",
+  palghar: "regional.palghar@flatonrent.local",
+  surat: "regional.surat@flatonrent.local",
   admin: "admin@flatonrent.local",
   superadmin: "superadmin@flatonrent.local",
   super_admin: "superadmin@flatonrent.local",
@@ -27,7 +34,6 @@ const LOCAL_ACCOUNT_ALIASES: Record<string, string> = {
 
 function normalizeLoginIdentifier(raw: string): string {
   let cleaned = raw.trim().toLowerCase();
-  // Strip accidental pasted label prefixes like "Owner: owner@flatonrent.local"
   const colonIdx = cleaned.indexOf(":");
   if (colonIdx > -1 && cleaned.includes("@")) {
     cleaned = cleaned.slice(colonIdx + 1).trim();
@@ -52,6 +58,7 @@ export async function POST(request: Request) {
 
   const email = normalizeLoginIdentifier(parsed.data.email);
   const db = getLocalDb();
+  const now = new Date().toISOString();
   const userRow = db.auth_users.find(
     (u) => String(u.email).toLowerCase() === email
   );
@@ -74,6 +81,12 @@ export async function POST(request: Request) {
       { status: 403 }
     );
   }
+  if (profile && profile.is_locked === true) {
+    return NextResponse.json(
+      { error: "This account is temporarily locked. Contact Super Admin recovery desk." },
+      { status: 423 }
+    );
+  }
 
   const roleRows = db.user_roles.filter((r) => r.user_id === userId);
   const role = String(
@@ -83,6 +96,43 @@ export async function POST(request: Request) {
         ?.requested_role ||
       "tenant"
   );
+
+  const governanceRow = db.system_settings.find(
+    (s) => s.key === "platform_governance"
+  );
+  const maintenanceMode = Boolean(
+    (governanceRow?.value as { maintenanceMode?: boolean } | undefined)
+      ?.maintenanceMode
+  );
+  if (maintenanceMode && role !== "super_admin") {
+    return NextResponse.json(
+      {
+        error:
+          "Platform is in Maintenance Mode enabled by Super Admin. Only Super Admin access is currently active.",
+      },
+      { status: 503 }
+    );
+  }
+
+  if (profile) {
+    profile.last_login_at = now;
+    profile.updated_at = now;
+  }
+  if (Array.isArray(db.login_history)) {
+    db.login_history.unshift({
+      id: crypto.randomUUID(),
+      user_id: userId,
+      email,
+      role,
+      status: "success",
+      channel: "localhost-web",
+      created_at: now,
+    });
+    if (db.login_history.length > 200) {
+      db.login_history.length = 200;
+    }
+  }
+  persistLocalDb();
 
   const token = await createSessionCookieValue(userId, email);
   const res = NextResponse.json({

@@ -237,6 +237,7 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
         {/* Personal Profile Showcase */}
         <DashboardProfileShowcase
           roleLabel="Tenant Member"
+          themeAccent="blue"
           fullName={data.fullName}
           email={data.email}
           mobile={data.initialProfile.mobile}

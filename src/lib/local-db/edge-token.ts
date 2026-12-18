@@ -3,6 +3,7 @@ export interface LocalSessionTokenPayload {
   email: string;
   role?: string;
   brokerApproved?: boolean;
+  sessionEpoch?: number;
   exp: number;
 }
 

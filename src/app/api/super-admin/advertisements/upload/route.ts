@@ -15,7 +15,7 @@ const ALLOWED_MIME_EXT: Record<string, { ext: string; format: "png" | "jpeg" | "
 const MAX_AD_BYTES = 6 * 1024 * 1024;
 
 export async function POST(request: Request) {
-  const auth = await requireStaffRolesApi(["super_admin"]);
+  const auth = await requireStaffRolesApi(["super_admin", "regional_admin", "broker"]);
   if (auth.error || !auth.user) return auth.error!;
 
   try {
@@ -29,14 +29,15 @@ export async function POST(request: Request) {
     const meta = ALLOWED_MIME_EXT[file.type];
     if (!meta) {
       return NextResponse.json(
-        { error: "Unsupported ad format. Upload PNG, JPEG, WEBP, or animated GIF." },
+        { error: "Unsupported ad format. Upload PNG, JPEG, WEBP, or animated GIF (SVG & executables blocked)." },
         { status: 400 }
       );
     }
 
-    if (file.size <= 0 || file.size > MAX_AD_BYTES) {
+    const limitBytes = auth.role === "super_admin" ? MAX_AD_BYTES : 2 * 1024 * 1024;
+    if (file.size <= 0 || file.size > limitBytes) {
       return NextResponse.json(
-        { error: "Advertisement creative must be under 6 MB." },
+        { error: `Advertisement creative must be under ${Math.round(limitBytes / (1024 * 1024))} MB.` },
         { status: 400 }
       );
     }

@@ -4,6 +4,7 @@ export const ALL_ROLES = [
   "broker",
   "field_agent",
   "operations_admin",
+  "regional_admin",
   "admin",
   "super_admin",
 ] as const;
@@ -16,6 +17,7 @@ export type PublicSignupRole = (typeof PUBLIC_SIGNUP_ROLES)[number];
 export const PRIVILEGED_ROLES = [
   "field_agent",
   "operations_admin",
+  "regional_admin",
   "admin",
   "super_admin",
 ] as const;
@@ -23,9 +25,10 @@ export const PRIVILEGED_ROLES = [
 export const ROLE_LABELS: Record<AppRole, string> = {
   owner: "Property Owner",
   tenant: "Tenant",
-  broker: "Partner Broker",
+  broker: "Agent / Broker",
   field_agent: "Field Agent",
   operations_admin: "Operations Admin",
+  regional_admin: "Regional Admin",
   admin: "Administrator",
   super_admin: "Super Admin",
 };
@@ -36,6 +39,7 @@ export const ROLE_DASHBOARD_PATHS: Record<AppRole, string> = {
   broker: "/dashboard/broker",
   field_agent: "/dashboard/agent",
   operations_admin: "/dashboard/operations",
+  regional_admin: "/dashboard/regional",
   admin: "/dashboard/admin",
   super_admin: "/dashboard/super-admin",
 };
@@ -62,7 +66,6 @@ export function canAccessDashboardSegment(role: AppRole, pathname: string): bool
   if (pathname.startsWith(expectedPrefix)) {
     return true;
   }
-  // Super Admin has complete platform oversight across operational/admin dashboards
   if (role === "super_admin") {
     return true;
   }
