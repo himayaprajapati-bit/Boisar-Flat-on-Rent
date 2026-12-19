@@ -28,11 +28,13 @@ import {
   Clock,
   CreditCard,
   Database,
+  Download,
   FileText,
   GitBranch,
   Globe,
   IndianRupee,
   LayoutDashboard,
+  LifeBuoy,
   Lock,
   LogOut,
   MapPin,
@@ -81,6 +83,7 @@ type SuperSection =
   | "users"
   | "regional"
   | "properties"
+  | "approvals"
   | "advertisements"
   | "ad_calendar"
   | "builder_logos"
@@ -92,7 +95,9 @@ type SuperSection =
   | "reports"
   | "permissions"
   | "security"
-  | "settings";
+  | "settings"
+  | "backup"
+  | "support";
 
 export interface SuperAdminDashboardData {
   fullName: string;
@@ -194,6 +199,7 @@ const SIDEBAR_GROUPS: {
       { id: "users", label: "User Management", icon: Users },
       { id: "regional", label: "Regional Management", icon: MapPin },
       { id: "properties", label: "Property Management", icon: Building2 },
+      { id: "approvals", label: "Approvals & Moderation", icon: CheckCircle2 },
       { id: "advertisements", label: "Advertisement Centre", icon: Megaphone },
       { id: "ad_calendar", label: "Ad Calendar", icon: CalendarDays },
       { id: "builder_logos", label: "Builder Brand Logos", icon: Sparkles },
@@ -207,9 +213,11 @@ const SIDEBAR_GROUPS: {
   {
     group: "Governance Centre",
     items: [
-      { id: "permissions", label: "Roles & Permissions", icon: Sliders },
-      { id: "security", label: "Audit & Security", icon: Lock },
+      { id: "permissions", label: "Security & Permissions", icon: Sliders },
+      { id: "security", label: "Audit Logs", icon: Lock },
       { id: "settings", label: "System Settings", icon: Settings },
+      { id: "backup", label: "Backup & Recovery", icon: Database },
+      { id: "support", label: "Help & Support", icon: LifeBuoy },
     ],
   },
 ];
@@ -362,26 +370,27 @@ export function SuperAdminDashboardClient({
   }
 
   async function togglePropertyModeration(propId: string, action: "approve" | "reject") {
+    const nextStatus = action === "approve" ? "approved" : "rejected";
     const res = await fetch(`/api/admin/properties/${propId}/moderate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        action,
-        notes: action === "approve" ? "Approved by Super Admin" : "Needs correction",
+        status: nextStatus,
+        reason:
+          action === "approve"
+            ? "Verified & approved by Super Admin"
+            : "Needs correction before publishing",
       }),
     });
     if (res.ok) {
       setPropsState((prev) =>
-        prev.map((p) =>
-          p.id === propId
-            ? { ...p, status: action === "approve" ? "verified" : "rejected" }
-            : p
-        )
+        prev.map((p) => (p.id === propId ? { ...p, status: nextStatus } : p))
       );
-      setNotice({ type: "ok", text: `Property marked ${action}d.` });
+      setNotice({ type: "ok", text: `Property marked ${nextStatus}.` });
       router.refresh();
     } else {
-      setNotice({ type: "err", text: "Property moderation failed." });
+      const json = await res.json().catch(() => ({}));
+      setNotice({ type: "err", text: json.error || "Property moderation failed." });
     }
   }
 
@@ -389,7 +398,11 @@ export function SuperAdminDashboardClient({
     const res = await fetch("/api/super-admin/advertisements", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: adId, action }),
+      body: JSON.stringify(
+        action === "reject"
+          ? { id: adId, action: "reject", reason: "Declined by Super Admin review" }
+          : { id: adId, action: "approve", remarks: "Approved by Super Admin" }
+      ),
     });
     const json = await res.json();
     if (res.ok && json.advertisement) {
@@ -627,6 +640,9 @@ export function SuperAdminDashboardClient({
                       onClick={() => {
                         setActiveSection(item.id);
                         setMobileMenuOpen(false);
+                        if (typeof window !== "undefined" && window.scrollY > 140) {
+                          window.scrollTo({ top: 80, behavior: "smooth" });
+                        }
                       }}
                       title={item.label}
                       className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs transition-all cursor-pointer ${
@@ -761,8 +777,15 @@ export function SuperAdminDashboardClient({
           </div>
         </header>
 
-        {/* Skyline Greeting Banner matching Reference Screenshot */}
-        <section className="relative rounded-2xl bg-gradient-to-r from-white via-slate-50 to-[#101B33]/10 border border-slate-200 overflow-hidden shadow-sm">
+        {/* Skyline Greeting Banner with Background Image matching Reference Screenshot */}
+        <section className="relative rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm">
+          <img
+            src="/images/hero-city-skyline.jpg"
+            alt="Super Admin skyline banner"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-90"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-white via-white/90 to-white/15" />
+
           <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 relative z-10">
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
@@ -1806,6 +1829,140 @@ export function SuperAdminDashboardClient({
                 </button>
               </div>
             </form>
+          </div>
+        )}
+
+        {/* 16. UNIFIED APPROVALS & MODERATION QUEUE */}
+        {activeSection === "approvals" && (
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-5 shadow-sm">
+            <h2 className="text-lg font-bold text-[#101B33] flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5 text-[#F59E0B]" />
+              Unified Approvals &amp; Moderation Queue ({pendingApprovalsTotal})
+            </h2>
+            {pendingApprovalsTotal === 0 ? (
+              <div className="p-5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                All pending property submissions and advertisement campaigns are reviewed cleanly.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {pendingProperties.map((p) => (
+                  <div
+                    key={p.id}
+                    className="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-3 text-xs"
+                  >
+                    <div>
+                      <div className="font-bold text-[#101B33]">
+                        Property: {p.propertyCode} · {p.title}
+                      </div>
+                      <div className="text-slate-500">
+                        {p.displayLocality} · {formatINR(p.monthlyRent)} / mo
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => togglePropertyModeration(p.id, "approve")}
+                        className="px-3 py-1.5 rounded-lg bg-[#10B981] text-white font-semibold cursor-pointer"
+                      >
+                        Approve Property
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => togglePropertyModeration(p.id, "reject")}
+                        className="px-3 py-1.5 rounded-lg bg-white border border-red-200 text-[#EF4444] font-semibold cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                ))}
+                {pendingAds.map((ad) => (
+                  <div
+                    key={ad.id}
+                    className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs"
+                  >
+                    <div>
+                      <div className="font-bold text-[#101B33]">
+                        Ad Campaign: {ad.campaignCode} · {ad.title}
+                      </div>
+                      <div className="text-slate-600">
+                        Sponsor: {ad.sponsorName} · Regions: {ad.regionSlugs.join(", ")}
+                      </div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAdAction(ad.id, "approve")}
+                        className="px-3 py-1.5 rounded-lg bg-[#4169E1] text-white font-semibold cursor-pointer"
+                      >
+                        Approve Ad
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQuickAdAction(ad.id, "reject")}
+                        className="px-3 py-1.5 rounded-lg bg-white border border-red-200 text-[#EF4444] font-semibold cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* 17. BACKUP & RECOVERY */}
+        {activeSection === "backup" && (
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-sm text-xs">
+            <h2 className="text-lg font-bold text-[#101B33] flex items-center gap-2">
+              <Database className="w-5 h-5 text-[#4169E1]" />
+              Database Backup &amp; Safe Snapshot Recovery
+            </h2>
+            <p className="text-slate-600">
+              Download an encrypted-safe JSON export of listings, categories, locations, advertisements, subscriptions, and CRM governance tables (private passwords are always excluded).
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href="/api/super-admin/governance?export=backup"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#101B33] text-[#FBBF24] font-bold"
+              >
+                <Download className="w-4 h-4" />
+                Download CRM Backup Snapshot (JSON)
+              </a>
+              <span className="text-slate-500">
+                Last recorded export: {data.governance.backupLastExportedAt || "Ready on demand"}
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* 18. HELP & SUPPORT */}
+        {activeSection === "support" && (
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-sm text-xs">
+            <h2 className="text-lg font-bold text-[#101B33] flex items-center gap-2">
+              <LifeBuoy className="w-5 h-5 text-[#4169E1]" />
+              Platform Support &amp; Escalation Desk
+            </h2>
+            <p className="text-slate-600">
+              Manage escalated Regional Admin alerts, broker verification questions, and global announcements.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setActiveSection("communication")}
+                className="px-4 py-2 rounded-xl bg-[#4169E1] text-white font-semibold cursor-pointer"
+              >
+                Open Broadcast &amp; Notifications →
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveSection("security")}
+                className="px-4 py-2 rounded-xl bg-slate-100 text-[#101B33] font-semibold cursor-pointer"
+              >
+                Inspect Audit Logs →
+              </button>
+            </div>
           </div>
         )}
       </main>

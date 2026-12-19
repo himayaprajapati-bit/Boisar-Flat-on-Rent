@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { requireAdminApi } from "@/lib/auth/admin-api";
+import {
+  requireAdminApi,
+  requireRegionalListingModeratorApi,
+} from "@/lib/auth/admin-api";
 import { triggerWaitlistMatchesForApprovedProperty } from "@/lib/matching/run-matching";
 import { invalidateMarketplaceCache } from "@/lib/data/cache";
 
@@ -20,7 +23,10 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireAdminApi();
+  let auth = await requireAdminApi();
+  if (auth.error?.status === 403) {
+    auth = await requireRegionalListingModeratorApi();
+  }
   if (auth.error || !auth.supabase || !auth.user) return auth.error!;
 
   const { id } = await context.params;

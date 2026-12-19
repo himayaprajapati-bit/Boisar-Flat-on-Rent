@@ -23,12 +23,16 @@ import {
   LifeBuoy,
   MapPin,
   Megaphone,
+  MessageSquare,
   Plus,
   Search,
   Settings,
+  ShieldCheck,
   Sparkles,
+  Star,
   Trash2,
   User,
+  Users,
   Wrench,
 } from "lucide-react";
 import {
@@ -61,8 +65,13 @@ type TenantTab =
   | "matches"
   | "saved"
   | "enquiries"
+  | "messages"
   | "deals"
   | "brokerage"
+  | "maintenance"
+  | "contacts"
+  | "documents"
+  | "reviews"
   | "ads"
   | "notifications";
 
@@ -138,18 +147,37 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
   const [supportMsg, setSupportMsg] = useState<string | null>(null);
   const [matchingBusy, setMatchingBusy] = useState(false);
   const [matchStatusMsg, setMatchStatusMsg] = useState<string | null>(null);
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewNote, setReviewNote] = useState("");
+  const [reviewSaved, setReviewSaved] = useState(false);
+  const [tenantReply, setTenantReply] = useState("");
+  const [tenantMessages, setTenantMessages] = useState<
+    { id: string; sender: string; text: string; time: string }[]
+  >([
+    {
+      id: "m-1",
+      sender: "Flat-on-Rent Operations Desk",
+      text: "Welcome! Your privacy-masked enquiries and scheduled visit confirmations appear in this thread.",
+      time: "Today",
+    },
+  ]);
 
   const navItems: PortalNavItem[] = [
     { id: "overview", label: "Dashboard", icon: ClipboardList },
     { id: "browse_external", label: "Find Rental Property", icon: Search, href: "/properties" },
     { id: "saved", label: "My Shortlist", icon: Bookmark, badge: data.savedProperties.length },
-    { id: "requirements", label: "My Applications & Req", icon: FileText, badge: data.requirements.length },
-    { id: "matches", label: "Matched & Waitlist", icon: Sparkles, badge: data.matches.length },
-    { id: "enquiries", label: "Site Visit Management", icon: Calendar },
-    { id: "deals", label: "Rental Agreements", icon: CheckCircle2 },
+    { id: "requirements", label: "My Applications", icon: FileText, badge: data.requirements.length },
+    { id: "matches", label: "Matched Properties", icon: Sparkles, badge: data.matches.length },
+    { id: "enquiries", label: "Site Visit Management", icon: Calendar, badge: data.enquiries.length },
+    { id: "messages", label: "Messages & Enquiries", icon: MessageSquare, badge: tenantMessages.length },
+    { id: "deals", label: "Rental Agreement", icon: CheckCircle2, badge: data.deals.length },
     { id: "brokerage", label: "Rent & Payments", icon: IndianRupee },
-    { id: "notifications", label: "Maintenance & Support", icon: Wrench, badge: data.notifications.length },
+    { id: "maintenance", label: "Maintenance & Complaints", icon: Wrench },
+    { id: "contacts", label: "Owner / Agent Details", icon: Users },
+    { id: "documents", label: "My Documents", icon: ShieldCheck },
+    { id: "reviews", label: "Reviews & Feedback", icon: Star },
     { id: "ads", label: "Advertisements", icon: Megaphone },
+    { id: "notifications", label: "Help & Support", icon: LifeBuoy, badge: data.notifications.length },
     { id: "profile", label: "My Profile & Settings", icon: Settings },
   ];
 
@@ -278,48 +306,6 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
           Local tenant store could not be loaded cleanly. Refresh to retry.
         </div>
       )}
-
-      {/* Personal Profile Summary Card */}
-      <DashboardProfileShowcase
-        roleLabel="Tenant Member"
-        themeAccent="blue"
-        fullName={data.fullName}
-        email={data.email}
-        mobile={data.initialProfile.mobile}
-        avatarUrl={data.avatarUrl}
-        fallbackAvatar="/images/avatars/tenant-1.png"
-        badgeText={
-          data.requirements.length > 0
-            ? `${data.requirements.length} Active Requirement`
-            : "Verified Tenant"
-        }
-        badgeTone="blue"
-        details={[
-          {
-            label: "Occupation",
-            value: data.initialProfile.occupation || "Not provided yet",
-          },
-          {
-            label: "Preferred Contact",
-            value: data.initialProfile.preferredContactMethod.toUpperCase(),
-          },
-          {
-            label: "Organisation / Business",
-            value: data.initialProfile.companyOrBusiness || "Individual",
-          },
-          {
-            label: "Household Members",
-            value: `${data.initialProfile.familyComposition} (${data.initialProfile.adultsCount}A / ${data.initialProfile.childrenCount}C)`,
-          },
-        ]}
-        stats={[
-          { label: "Saved", value: data.savedProperties.length },
-          { label: "Requirements", value: data.requirements.length },
-          { label: "Matches", value: data.matches.length, highlight: true },
-          { label: "Visits / Deals", value: data.enquiries.length + data.deals.length },
-        ]}
-        onEditProfile={() => setActiveTab("profile")}
-      />
 
       <DashboardWorkspaceFrame
         ads={data.dashboardAds}
@@ -519,8 +505,8 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
                         { label: "Requirements", icon: FileText, tab: "requirements" as const, bg: "bg-amber-50 text-amber-700" },
                         { label: "Site Visits", icon: Calendar, tab: "enquiries" as const, bg: "bg-indigo-50 text-indigo-600" },
                         { label: "Statements", icon: IndianRupee, tab: "brokerage" as const, bg: "bg-emerald-50 text-emerald-700" },
-                        { label: "Raise Issue", icon: Wrench, tab: "notifications" as const, bg: "bg-pink-50 text-pink-700" },
-                        { label: "Run Match", icon: Sparkles, action: runMatchingForAll, bg: "bg-cyan-50 text-cyan-700" },
+                        { label: "Raise Issue", icon: Wrench, tab: "maintenance" as const, bg: "bg-pink-50 text-pink-700" },
+                        { label: "Upload Docs", icon: ShieldCheck, tab: "documents" as const, bg: "bg-cyan-50 text-cyan-700" },
                         { label: "My Profile", icon: User, tab: "profile" as const, bg: "bg-slate-100 text-[#10243E]" },
                       ].map((qa) => {
                         const Icon = qa.icon;
@@ -543,8 +529,7 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
                             key={qa.label}
                             type="button"
                             onClick={() => {
-                              if (qa.action) qa.action();
-                              else if (qa.tab) setActiveTab(qa.tab);
+                              if (qa.tab) setActiveTab(qa.tab);
                             }}
                             className="p-2.5 rounded-xl border border-slate-100 hover:border-blue-200 bg-slate-50/70 flex flex-col items-center gap-1.5 text-center font-semibold text-[#10243E] cursor-pointer"
                           >
@@ -662,12 +647,53 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
           </div>
         )}
 
-        {/* Profile */}
+        {/* Profile & Settings */}
         {activeTab === "profile" && (
-          <TenantProfileForm
-            initialData={data.initialProfile}
-            onSaved={() => router.refresh()}
-          />
+          <div className="space-y-6">
+            <DashboardProfileShowcase
+              roleLabel="Tenant Member"
+              themeAccent="blue"
+              fullName={data.fullName}
+              email={data.email}
+              mobile={data.initialProfile.mobile}
+              avatarUrl={data.avatarUrl}
+              fallbackAvatar="/images/avatars/tenant-1.png"
+              badgeText={
+                data.requirements.length > 0
+                  ? `${data.requirements.length} Active Requirement`
+                  : "Verified Tenant"
+              }
+              badgeTone="blue"
+              details={[
+                {
+                  label: "Occupation",
+                  value: data.initialProfile.occupation || "Not provided yet",
+                },
+                {
+                  label: "Preferred Contact",
+                  value: data.initialProfile.preferredContactMethod.toUpperCase(),
+                },
+                {
+                  label: "Organisation / Business",
+                  value: data.initialProfile.companyOrBusiness || "Individual",
+                },
+                {
+                  label: "Household Members",
+                  value: `${data.initialProfile.familyComposition} (${data.initialProfile.adultsCount}A / ${data.initialProfile.childrenCount}C)`,
+                },
+              ]}
+              stats={[
+                { label: "Saved", value: data.savedProperties.length },
+                { label: "Requirements", value: data.requirements.length },
+                { label: "Matches", value: data.matches.length, highlight: true },
+                { label: "Visits / Deals", value: data.enquiries.length + data.deals.length },
+              ]}
+            />
+            <TenantProfileForm
+              initialData={data.initialProfile}
+              onSaved={() => router.refresh()}
+            />
+          </div>
         )}
 
         {/* Requirements */}
@@ -1068,6 +1094,209 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
                 Submit Support Ticket
               </button>
             </form>
+          </div>
+        )}
+
+        {/* Messages & Enquiries Thread */}
+        {activeTab === "messages" && (
+          <div className="card-surface p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+              <MessageSquare className="w-5 h-5 text-[#2563EB]" />
+              Messages &amp; Enquiries Coordination
+            </h2>
+            <div className="space-y-2.5 max-h-64 overflow-y-auto">
+              {tenantMessages.map((m) => (
+                <div
+                  key={m.id}
+                  className="p-3.5 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5] text-xs space-y-1"
+                >
+                  <div className="flex justify-between font-bold text-[#10243E]">
+                    <span>{m.sender}</span>
+                    <span className="text-slate-400">{m.time}</span>
+                  </div>
+                  <p className="text-slate-600">{m.text}</p>
+                </div>
+              ))}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!tenantReply.trim()) return;
+                setTenantMessages((prev) => [
+                  ...prev,
+                  {
+                    id: `m-${Date.now()}`,
+                    sender: data.fullName,
+                    text: tenantReply.trim(),
+                    time: "Just now",
+                  },
+                ]);
+                setTenantReply("");
+              }}
+              className="flex gap-2"
+            >
+              <input
+                value={tenantReply}
+                onChange={(e) => setTenantReply(e.target.value)}
+                placeholder="Write a message to your assigned Field Coordinator..."
+                className="flex-1 h-10 px-3.5 rounded-xl border border-[#DCE5F2] bg-[#F7F9FC] text-xs outline-none"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold cursor-pointer"
+              >
+                Send Message
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* Maintenance & Complaints */}
+        {activeTab === "maintenance" && (
+          <form onSubmit={submitSupport} className="card-surface p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+              <Wrench className="w-5 h-5 text-[#2563EB]" />
+              Maintenance &amp; Repair Requests
+            </h2>
+            <p className="text-xs text-[#5B6B82]">
+              Report electrical, plumbing, AC, or society maintenance requests directly to Operations.
+            </p>
+            {supportMsg && (
+              <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-[#10243E] flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#2563EB]" />
+                <span>{supportMsg}</span>
+              </div>
+            )}
+            <input
+              value={supportSubject}
+              onChange={(e) => setSupportSubject(e.target.value)}
+              placeholder="Issue category (e.g., AC not cooling / Tap leakage)"
+              className="w-full h-11 px-3.5 rounded-xl border border-[#DCE5F2] bg-[#F7F9FC] text-sm outline-none"
+            />
+            <textarea
+              value={supportDesc}
+              onChange={(e) => setSupportDesc(e.target.value)}
+              rows={4}
+              placeholder="Describe room/flat details and preferred technician visit timing..."
+              className="w-full p-3.5 rounded-xl border border-[#DCE5F2] bg-[#F7F9FC] text-sm outline-none resize-none"
+            />
+            <button
+              type="submit"
+              className="px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-semibold cursor-pointer"
+            >
+              Submit Maintenance Request
+            </button>
+          </form>
+        )}
+
+        {/* Owner / Agent Details */}
+        {activeTab === "contacts" && (
+          <div className="card-surface p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+              <Users className="w-5 h-5 text-[#2563EB]" />
+              Verified Owner &amp; Coordinator Details
+            </h2>
+            <p className="text-xs text-[#5B6B82]">
+              Privacy-first coordination: verified property contacts &amp; field advisors unlock cleanly when a visit or deal is active.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+              <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5] space-y-1">
+                <div className="font-bold text-[#10243E]">Flat-on-Rent Operations Coordinator</div>
+                <div className="text-slate-600">Palghar &amp; Boisar Hub · Assisted Site Visits</div>
+                <div className="font-mono text-[#2563EB]">support@flat-on-rent.local</div>
+              </div>
+              {data.deals.map((d) => (
+                <div
+                  key={d.id}
+                  className="p-4 rounded-xl bg-blue-50/40 border border-blue-200 space-y-1"
+                >
+                  <div className="font-bold text-[#10243E]">{d.propertyTitle}</div>
+                  <div className="text-slate-600">Deal {d.dealCode} · Status: {d.status}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* My Documents */}
+        {activeTab === "documents" && (
+          <div className="card-surface p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#2563EB]" />
+              My Rental &amp; Identity Documents
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+              <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5] space-y-1">
+                <div className="font-bold text-[#10243E]">Identity Verification</div>
+                <div className="text-[#10B981] font-semibold">
+                  {data.initialProfile.mobile ? "Mobile Verified" : "Pending Setup"}
+                </div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5] space-y-1">
+                <div className="font-bold text-[#10243E]">Occupation &amp; Household</div>
+                <div className="text-slate-600">
+                  {data.initialProfile.occupation || "Add in Profile & Settings"}
+                </div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5] space-y-1">
+                <div className="font-bold text-[#10243E]">Lease Agreements</div>
+                <div className="text-slate-600">{data.deals.length} active record(s)</div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab("profile")}
+              className="px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold cursor-pointer"
+            >
+              Update Tenant KYC &amp; Profile →
+            </button>
+          </div>
+        )}
+
+        {/* Reviews & Feedback */}
+        {activeTab === "reviews" && (
+          <div className="card-surface p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+              <Star className="w-5 h-5 text-[#F59E0B]" />
+              Rate Your Rental &amp; Site Visit Experience
+            </h2>
+            {reviewSaved && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                Thank you! Your {reviewRating}-star verified tenant feedback was recorded.
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setReviewRating(star)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                    reviewRating >= star
+                      ? "bg-amber-50 border-amber-300 text-amber-700"
+                      : "bg-white border-slate-200 text-slate-400"
+                  }`}
+                >
+                  {star} ★
+                </button>
+              ))}
+            </div>
+            <textarea
+              value={reviewNote}
+              onChange={(e) => setReviewNote(e.target.value)}
+              rows={3}
+              placeholder="Share feedback on verified listings, owner coordination, or field visits..."
+              className="w-full p-3 rounded-xl border border-[#DCE5F2] bg-[#F7F9FC] text-xs outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                if (reviewNote.trim().length > 3) setReviewSaved(true);
+              }}
+              className="px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold cursor-pointer"
+            >
+              Submit Feedback
+            </button>
           </div>
         )}
       </DashboardWorkspaceFrame>

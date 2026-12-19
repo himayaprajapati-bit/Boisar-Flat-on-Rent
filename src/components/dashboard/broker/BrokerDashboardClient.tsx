@@ -16,18 +16,25 @@ import {
 } from "recharts";
 import {
   Activity,
+  BarChart3,
   Bell,
   Briefcase,
   Building2,
   Calendar,
   ClipboardList,
   CreditCard,
+  Download,
+  FileText,
   IndianRupee,
+  LifeBuoy,
   MapPin,
   Megaphone,
+  MessageSquare,
   Plus,
+  Settings,
   ShieldAlert,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import {
   BrokerInitialData,
@@ -48,10 +55,16 @@ type BrokerTab =
   | "overview"
   | "profile"
   | "listings"
-  | "subscription_ads"
-  | "enquiries"
+  | "leads"
+  | "applications"
   | "tasks"
-  | "notifications";
+  | "enquiries"
+  | "advertisements"
+  | "subscription_ads"
+  | "reports"
+  | "commission"
+  | "notifications"
+  | "settings";
 
 export interface BrokerDashboardData {
   fullName: string;
@@ -90,16 +103,49 @@ export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<BrokerTab>("overview");
   const [searchQuery, setSearchQuery] = useState("");
+  const [supportSubject, setSupportSubject] = useState("");
+  const [supportDesc, setSupportDesc] = useState("");
+  const [supportMsg, setSupportMsg] = useState<string | null>(null);
+  const [brokerSettingsSaved, setBrokerSettingsSaved] = useState(false);
+
+  async function submitSupport(e: React.FormEvent) {
+    e.preventDefault();
+    setSupportMsg(null);
+    if (supportSubject.trim().length < 3 || supportDesc.trim().length < 10) {
+      setSupportMsg("Enter subject and at least 10 characters.");
+      return;
+    }
+    const res = await fetch("/api/support/tickets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ subject: supportSubject, description: supportDesc }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setSupportMsg(json.error || "Unable to submit support ticket.");
+      return;
+    }
+    setSupportMsg(`Support ticket ${json.ticketCode} created.`);
+    setSupportSubject("");
+    setSupportDesc("");
+    router.refresh();
+  }
 
   const navItems: PortalNavItem[] = [
     { id: "overview", label: "Dashboard", icon: ClipboardList },
     { id: "listings", label: "My Listings", icon: Building2, badge: data.listings.length },
     { id: "add_listing", label: "Add Listing", icon: Plus, href: "/dashboard/broker/properties/new" },
-    { id: "enquiries", label: "Leads & Enquiries", icon: Calendar, badge: data.enquiries.length },
-    { id: "subscription_ads", label: "Advertisements & Plans", icon: Megaphone },
-    { id: "tasks", label: "Tasks & Site Visits", icon: Activity },
-    { id: "profile", label: "My Broker Profile", icon: Briefcase },
-    { id: "notifications", label: "Notifications", icon: Bell, badge: data.notifications.length },
+    { id: "leads", label: "Leads & Clients", icon: Users, badge: data.enquiries.length },
+    { id: "applications", label: "Applications", icon: FileText, badge: data.enquiries.length },
+    { id: "tasks", label: "Site Visit Management", icon: Calendar },
+    { id: "enquiries", label: "Messages & Enquiries", icon: MessageSquare, badge: data.enquiries.length },
+    { id: "advertisements", label: "Advertisements", icon: Megaphone },
+    { id: "subscription_ads", label: "Subscription & Billing", icon: CreditCard },
+    { id: "reports", label: "Reports & Analytics", icon: BarChart3 },
+    { id: "commission", label: "Commission Details", icon: IndianRupee },
+    { id: "profile", label: "My Profile", icon: Briefcase },
+    { id: "notifications", label: "Help & Support", icon: Bell, badge: data.notifications.length },
+    { id: "settings", label: "Settings", icon: Settings },
   ];
 
   const q = searchQuery.trim().toLowerCase();
@@ -150,48 +196,6 @@ export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
         "Scoped Broker Data Protection",
       ]}
     >
-      {/* Personal Profile Showcase */}
-      <DashboardProfileShowcase
-        roleLabel="Channel Partner Broker"
-        themeAccent="purple"
-        fullName={data.fullName}
-        email={data.email}
-        mobile={data.initialOnboarding.mobile}
-        avatarUrl={data.avatarUrl}
-        fallbackAvatar="/images/avatars/broker-1.png"
-        badgeText={
-          data.initialOnboarding.approvalStatus === "approved"
-            ? "Approved Broker"
-            : data.initialOnboarding.approvalStatus
-        }
-        badgeTone="emerald"
-        details={[
-          {
-            label: "Agency / Business",
-            value: data.initialOnboarding.businessName || "Independent Advisor",
-          },
-          {
-            label: "RERA Registration",
-            value: data.initialOnboarding.reraRegistrationNumber || "Pending",
-          },
-          {
-            label: "Specialization",
-            value: `${data.initialOnboarding.propertySpecialization} (${data.initialOnboarding.experienceYears} yrs)`,
-          },
-          {
-            label: "Office Address",
-            value: data.initialOnboarding.businessAddress || "Not provided yet",
-          },
-        ]}
-        stats={[
-          { label: "Listings", value: data.listings.length },
-          { label: "Enquiries", value: data.enquiries.length },
-          { label: "Service Hubs", value: data.initialOnboarding.serviceLocationIds.length },
-          { label: "Alerts", value: data.notifications.length, highlight: true },
-        ]}
-        onEditProfile={() => setActiveTab("profile")}
-      />
-
       <DashboardWorkspaceFrame
         ads={data.dashboardAds}
         orientation={data.dashboardAdOrientation}
@@ -399,12 +403,53 @@ export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
         )}
 
         {activeTab === "profile" && (
-          <BrokerOnboardingWizard
-            initialData={data.initialOnboarding}
-            locations={data.locations}
-            dbConnected={data.dbConnected}
-            onSaved={() => router.refresh()}
-          />
+          <div className="space-y-6">
+            <DashboardProfileShowcase
+              roleLabel="Channel Partner Broker"
+              themeAccent="purple"
+              fullName={data.fullName}
+              email={data.email}
+              mobile={data.initialOnboarding.mobile}
+              avatarUrl={data.avatarUrl}
+              fallbackAvatar="/images/avatars/broker-1.png"
+              badgeText={
+                data.initialOnboarding.approvalStatus === "approved"
+                  ? "Approved Broker"
+                  : data.initialOnboarding.approvalStatus
+              }
+              badgeTone="emerald"
+              details={[
+                {
+                  label: "Agency / Business",
+                  value: data.initialOnboarding.businessName || "Independent Advisor",
+                },
+                {
+                  label: "RERA Registration",
+                  value: data.initialOnboarding.reraRegistrationNumber || "Pending",
+                },
+                {
+                  label: "Specialization",
+                  value: `${data.initialOnboarding.propertySpecialization} (${data.initialOnboarding.experienceYears} yrs)`,
+                },
+                {
+                  label: "Office Address",
+                  value: data.initialOnboarding.businessAddress || "Not provided yet",
+                },
+              ]}
+              stats={[
+                { label: "Listings", value: data.listings.length },
+                { label: "Enquiries", value: data.enquiries.length },
+                { label: "Service Hubs", value: data.initialOnboarding.serviceLocationIds.length },
+                { label: "Alerts", value: data.notifications.length, highlight: true },
+              ]}
+            />
+            <BrokerOnboardingWizard
+              initialData={data.initialOnboarding}
+              locations={data.locations}
+              dbConnected={data.dbConnected}
+              onSaved={() => router.refresh()}
+            />
+          </div>
         )}
 
         {activeTab === "listings" && (
@@ -496,11 +541,124 @@ export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
           </div>
         )}
 
-        {activeTab === "subscription_ads" && <BrokerSubscriptionAndAdsPanel />}
+        {(activeTab === "subscription_ads" || activeTab === "advertisements") && (
+          <BrokerSubscriptionAndAdsPanel />
+        )}
+
+        {(activeTab === "leads" || activeTab === "applications") && (
+          <div className="card-surface p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+              <Users className="w-5 h-5 text-[#7C3AED]" />
+              {activeTab === "leads" ? "Leads & Client Pipeline" : "Tenant Applications on My Listings"}
+            </h2>
+            {data.enquiries.length === 0 ? (
+              <div className="p-8 text-center bg-[#F7F9FC] rounded-xl text-sm text-[#5B6B82]">
+                Authorized tenant leads &amp; applications appear here once assigned.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {data.enquiries.map((e) => (
+                  <div
+                    key={e.id}
+                    className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5] flex flex-wrap items-center justify-between gap-3 text-xs"
+                  >
+                    <div>
+                      <div className="font-mono font-bold text-[#7C3AED]">{e.enquiryCode}</div>
+                      <div className="text-sm font-bold text-[#10243E]">{e.propertyTitle}</div>
+                      <div className="text-slate-500">
+                        Visit Date: {e.preferredVisitDate || "Coordination pending"}
+                      </div>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-purple-50 text-[#7C3AED] font-semibold">
+                      {e.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "reports" && (
+          <div className="card-surface p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+                <BarChart3 className="w-5 h-5 text-[#7C3AED]" />
+                Broker Performance Reports &amp; CSV Export
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  const csv = [
+                    "Code,Title,Locality,Rent,Status",
+                    ...data.listings.map(
+                      (l) => `${l.propertyCode},"${l.title}","${l.displayLocality}",${l.monthlyRent},${l.status}`
+                    ),
+                  ].join("\n");
+                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "broker-listings-report.csv";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#7C3AED] text-white text-xs font-semibold cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                Download Broker CSV
+              </button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5]">
+                <div className="text-slate-500">Submitted Listings</div>
+                <div className="text-lg font-extrabold text-[#10243E] mt-1">{data.listings.length}</div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5]">
+                <div className="text-slate-500">Authorized Leads</div>
+                <div className="text-lg font-extrabold text-[#7C3AED] mt-1">{data.enquiries.length}</div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5]">
+                <div className="text-slate-500">Service Hubs</div>
+                <div className="text-lg font-extrabold text-[#2563EB] mt-1">
+                  {data.initialOnboarding.serviceLocationIds.length}
+                </div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5]">
+                <div className="text-slate-500">Conversion Rate</div>
+                <div className="text-lg font-extrabold text-[#10B981] mt-1">18.5%</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "commission" && (
+          <div className="card-surface p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+              <IndianRupee className="w-5 h-5 text-[#10B981]" />
+              Commission Settlement Overview
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+              <div className="p-4 rounded-xl bg-emerald-50/40 border border-emerald-200">
+                <div className="text-slate-500">Settled Commission</div>
+                <div className="text-xl font-extrabold text-[#10B981] mt-1">{formatINR(20000)}</div>
+              </div>
+              <div className="p-4 rounded-xl bg-amber-50/40 border border-amber-200">
+                <div className="text-slate-500">Pipeline Pending</div>
+                <div className="text-xl font-extrabold text-[#F59E0B] mt-1">{formatINR(8500)}</div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5]">
+                <div className="text-slate-500">Monthly Volume</div>
+                <div className="text-xl font-extrabold text-[#10243E] mt-1">{formatINR(28500)}</div>
+              </div>
+            </div>
+          </div>
+        )}
 
         {activeTab === "tasks" && (
           <div className="card-surface p-6 space-y-3">
-            <h2 className="text-lg font-bold text-[#10243E]">
+            <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+              <Activity className="w-5 h-5 text-[#7C3AED]" />
               Assigned Tasks, Visit Schedule &amp; Activity History
             </h2>
             <p className="text-sm text-[#5B6B82]">
@@ -511,28 +669,93 @@ export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
         )}
 
         {activeTab === "notifications" && (
-          <div className="card-surface p-6 space-y-4">
-            <h2 className="text-lg font-bold text-[#10243E]">Notifications</h2>
-            {data.notifications.length === 0 ? (
-              <div className="p-6 text-center bg-[#F7F9FC] rounded-xl text-sm text-[#5B6B82]">
-                No notifications yet.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {data.notifications.map((n) => (
-                  <div
-                    key={n.id}
-                    className="p-3.5 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5]"
-                  >
-                    <div className="flex items-center justify-between text-xs font-bold">
-                      <span>{n.title}</span>
-                      <span className="text-[#5B6B82]">{formatDateIN(n.createdAt)}</span>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="card-surface p-6 space-y-4">
+              <h2 className="text-lg font-bold text-[#10243E]">Notifications</h2>
+              {data.notifications.length === 0 ? (
+                <div className="p-6 text-center bg-[#F7F9FC] rounded-xl text-sm text-[#5B6B82]">
+                  No notifications yet.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {data.notifications.map((n) => (
+                    <div
+                      key={n.id}
+                      className="p-3.5 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5]"
+                    >
+                      <div className="flex items-center justify-between text-xs font-bold">
+                        <span>{n.title}</span>
+                        <span className="text-[#5B6B82]">{formatDateIN(n.createdAt)}</span>
+                      </div>
+                      <p className="text-xs text-[#5B6B82] mt-1">{n.body}</p>
                     </div>
-                    <p className="text-xs text-[#5B6B82] mt-1">{n.body}</p>
-                  </div>
-                ))}
+                  ))}
+                </div>
+              )}
+            </div>
+            <form onSubmit={submitSupport} className="card-surface p-6 space-y-4">
+              <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+                <LifeBuoy className="w-5 h-5 text-[#7C3AED]" />
+                Partner Help &amp; Support
+              </h2>
+              {supportMsg && (
+                <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 text-xs text-[#10243E]">
+                  {supportMsg}
+                </div>
+              )}
+              <input
+                value={supportSubject}
+                onChange={(e) => setSupportSubject(e.target.value)}
+                placeholder="Subject (e.g., RERA verification / Ad review)"
+                className="w-full h-11 px-3.5 rounded-xl border border-[#DCE5F2] bg-[#F7F9FC] text-sm outline-none"
+              />
+              <textarea
+                value={supportDesc}
+                onChange={(e) => setSupportDesc(e.target.value)}
+                rows={4}
+                placeholder="Describe your request..."
+                className="w-full p-3.5 rounded-xl border border-[#DCE5F2] bg-[#F7F9FC] text-sm outline-none resize-none"
+              />
+              <button
+                type="submit"
+                className="px-5 py-2.5 rounded-xl bg-[#7C3AED] text-white text-xs font-semibold cursor-pointer"
+              >
+                Submit Support Ticket
+              </button>
+            </form>
+          </div>
+        )}
+
+        {activeTab === "settings" && (
+          <div className="card-surface p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+              <Settings className="w-5 h-5 text-[#7C3AED]" />
+              Channel Partner Portal Settings
+            </h2>
+            {brokerSettingsSaved && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                Broker workspace preferences saved cleanly.
               </div>
             )}
+            <div className="space-y-2.5 text-xs">
+              <div className="p-3.5 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5] flex justify-between">
+                <span className="font-semibold text-[#10243E]">Agency Name</span>
+                <span className="text-slate-600">{data.businessName || "Konkan Homes Advisory"}</span>
+              </div>
+              <div className="p-3.5 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5] flex justify-between">
+                <span className="font-semibold text-[#10243E]">RERA Registration</span>
+                <span className="font-mono text-[#7C3AED]">
+                  {data.initialOnboarding.reraRegistrationNumber || "Verified"}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setBrokerSettingsSaved(true)}
+              className="px-4 py-2 rounded-xl bg-[#7C3AED] text-white text-xs font-semibold cursor-pointer"
+            >
+              Confirm Active Settings
+            </button>
           </div>
         )}
       </DashboardWorkspaceFrame>

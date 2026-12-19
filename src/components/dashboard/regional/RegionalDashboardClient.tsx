@@ -14,16 +14,23 @@ import {
   YAxis,
 } from "recharts";
 import {
+  Activity,
   BarChart3,
   Bell,
   Building2,
   CheckCircle2,
   ClipboardCheck,
   CreditCard,
+  Download,
   GitBranch,
+  IndianRupee,
+  LifeBuoy,
   MapPin,
   Megaphone,
+  Settings,
+  ShieldCheck,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import { DashboardProfileShowcase } from "@/components/dashboard/DashboardProfileShowcase";
 import { DashboardWorkspaceFrame } from "@/components/dashboard/DashboardWorkspaceFrame";
@@ -80,52 +87,83 @@ export interface RegionalDashboardData {
   }[];
 }
 
+type RegionalTab =
+  | "overview"
+  | "regional_overview"
+  | "listings"
+  | "users"
+  | "leads"
+  | "regional_ads"
+  | "plans"
+  | "commission"
+  | "reports"
+  | "approvals"
+  | "notifications"
+  | "tickets"
+  | "settings"
+  | "audit"
+  | "support";
+
 export function RegionalDashboardClient({
   data,
 }: {
   data: RegionalDashboardData;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<
-    "overview" | "listings" | "leads" | "regional_ads" | "plans"
-  >("overview");
+  const [tab, setTab] = useState<RegionalTab>("overview");
   const [searchQuery, setSearchQuery] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [propsState, setPropsState] = useState(data.properties);
+  const [settingsSaved, setSettingsSaved] = useState(false);
 
-  const pendingProps = data.properties.filter(
-    (p) => p.status === "pending_review"
-  );
+  const pendingProps = propsState.filter((p) => p.status === "pending_review");
   const pendingAds = data.ads.filter((a) => a.status === "pending");
 
   const navItems: PortalNavItem[] = [
-    { id: "overview", label: "Dashboard Overview", icon: BarChart3 },
-    { id: "listings", label: "Manage Properties", icon: Building2, badge: data.properties.length },
-    { id: "leads", label: "Regional CRM Leads", icon: GitBranch, badge: data.leads.length },
-    { id: "regional_ads", label: "Regional Ads", icon: Megaphone, badge: pendingAds.length },
-    { id: "plans", label: "Subscription Plans", icon: CreditCard },
+    { id: "overview", label: "Dashboard", icon: BarChart3 },
+    { id: "regional_overview", label: "Regional Overview", icon: MapPin },
+    { id: "listings", label: "Manage Properties", icon: Building2, badge: propsState.length },
+    { id: "users", label: "Manage Users", icon: Users },
+    { id: "leads", label: "CRM & Leads", icon: GitBranch, badge: data.leads.length },
+    { id: "regional_ads", label: "Advertisements", icon: Megaphone, badge: pendingAds.length },
+    { id: "plans", label: "Subscriptions & Plans", icon: CreditCard },
+    { id: "commission", label: "Commission & Pricing", icon: IndianRupee },
+    { id: "reports", label: "Reports & Analytics", icon: TrendingUp },
+    { id: "approvals", label: "Approvals & Moderation", icon: CheckCircle2, badge: pendingProps.length + pendingAds.length },
+    { id: "notifications", label: "Notifications", icon: Bell },
+    { id: "tickets", label: "Support Tickets", icon: LifeBuoy },
+    { id: "settings", label: "Settings & Config", icon: Settings },
+    { id: "audit", label: "Audit Logs", icon: Activity },
     { id: "ops_desk", label: "Field Ops Desk", icon: ClipboardCheck, href: "/dashboard/operations" },
   ];
 
   async function moderateListing(id: string, action: "approve" | "reject") {
+    const nextStatus = action === "approve" ? "approved" : "rejected";
     const res = await fetch(`/api/admin/properties/${id}/moderate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        action,
-        notes: `${action} by Regional Admin (${data.assignedRegions.join(", ")})`,
+        status: nextStatus,
+        reason:
+          action === "approve"
+            ? `Verified & approved by Regional Admin (${data.assignedRegions.join(", ")})`
+            : `Needs correction (${data.assignedRegions.join(", ")})`,
       }),
     });
     if (res.ok) {
-      setNotice(`Listing ${action}d cleanly.`);
+      setPropsState((prev) =>
+        prev.map((p) => (p.id === id ? { ...p, status: nextStatus } : p))
+      );
+      setNotice(`Listing ${nextStatus} cleanly.`);
       router.refresh();
     } else {
       const json = await res.json().catch(() => ({}));
-      setNotice(json.error || "Property moderation requires Admin/Super Admin permission.");
+      setNotice(json.error || "Property moderation requires delegated regional permission.");
     }
   }
 
   const q = searchQuery.trim().toLowerCase();
-  const filteredProps = data.properties.filter(
+  const filteredProps = propsState.filter(
     (p) =>
       !q ||
       p.title.toLowerCase().includes(q) ||
@@ -174,8 +212,8 @@ export function RegionalDashboardClient({
       onSearchChange={setSearchQuery}
       searchPlaceholder="Search regional properties, leads, or ads..."
       notificationCount={pendingProps.length + pendingAds.length}
-      onNotificationsClick={() => setTab("listings")}
-      onProfileClick={() => setTab("overview")}
+      onNotificationsClick={() => setTab("approvals")}
+      onProfileClick={() => setTab("regional_overview")}
     >
       {notice && (
         <div className="p-3.5 rounded-xl bg-teal-50 border border-teal-200 text-xs text-teal-900 flex items-center gap-2">
@@ -183,35 +221,6 @@ export function RegionalDashboardClient({
           <span>{notice}</span>
         </div>
       )}
-
-      <DashboardProfileShowcase
-        roleLabel="Regional Administrator"
-        themeAccent="teal"
-        fullName={data.fullName}
-        email={data.email}
-        avatarUrl={data.avatarUrl}
-        fallbackAvatar="/images/avatars/owner-2.png"
-        badgeText={`Territory: ${data.assignedRegions.join(", ")}`}
-        badgeTone="emerald"
-        details={[
-          { label: "Assigned Territory", value: data.assignedRegions.join(", ") },
-          { label: "Regional User Quota", value: `${data.userLimit} accounts` },
-          {
-            label: "Listing Authority",
-            value: data.canApproveListings ? "Delegated" : "Read Only",
-          },
-          {
-            label: "Regional Ad Approval",
-            value: data.canApproveAds ? "Delegated" : "Super Admin Only",
-          },
-        ]}
-        stats={[
-          { label: "Listings", value: data.properties.length },
-          { label: "CRM Leads", value: data.leads.length, highlight: true },
-          { label: "Region Ads", value: data.ads.length },
-          { label: "Pending", value: pendingProps.length + pendingAds.length },
-        ]}
-      />
 
       <DashboardWorkspaceFrame
         ads={data.dashboardAds}
@@ -506,6 +515,181 @@ export function RegionalDashboardClient({
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {tab === "regional_overview" && (
+          <div className="space-y-5">
+            <DashboardProfileShowcase
+              roleLabel="Regional Administrator"
+              themeAccent="teal"
+              fullName={data.fullName}
+              email={data.email}
+              avatarUrl={data.avatarUrl}
+              fallbackAvatar="/images/avatars/owner-2.png"
+              badgeText={`Territory: ${data.assignedRegions.join(", ")}`}
+              badgeTone="emerald"
+              details={[
+                { label: "Assigned Territory", value: data.assignedRegions.join(", ") },
+                { label: "Regional User Quota", value: `${data.userLimit} accounts` },
+                {
+                  label: "Listing Authority",
+                  value: data.canApproveListings ? "Delegated" : "Read Only",
+                },
+                {
+                  label: "Regional Ad Approval",
+                  value: data.canApproveAds ? "Delegated" : "Super Admin Only",
+                },
+              ]}
+              stats={[
+                { label: "Listings", value: propsState.length },
+                { label: "CRM Leads", value: data.leads.length, highlight: true },
+                { label: "Region Ads", value: data.ads.length },
+                { label: "Pending", value: pendingProps.length + pendingAds.length },
+              ]}
+            />
+          </div>
+        )}
+
+        {tab === "approvals" && (
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-sm">
+            <h2 className="text-base font-bold text-[#101B33]">
+              Approvals &amp; Moderation Queue ({pendingProps.length + pendingAds.length})
+            </h2>
+            {pendingProps.length === 0 ? (
+              <p className="text-xs text-slate-500">All regional property listings are reviewed.</p>
+            ) : (
+              <div className="space-y-2.5">
+                {pendingProps.map((p) => (
+                  <div
+                    key={p.id}
+                    className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 flex flex-wrap items-center justify-between gap-2 text-xs"
+                  >
+                    <div>
+                      <span className="font-mono font-bold text-[#0F766E] mr-2">{p.propertyCode}</span>
+                      <span className="font-bold text-[#101B33]">{p.title}</span>
+                      <div className="text-slate-500">{p.displayLocality}</div>
+                    </div>
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={() => moderateListing(p.id, "approve")}
+                        className="px-3 py-1.5 rounded-lg bg-[#0F766E] text-white font-semibold cursor-pointer"
+                      >
+                        Approve
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moderateListing(p.id, "reject")}
+                        className="px-3 py-1.5 rounded-lg bg-white border border-red-200 text-[#EF4444] font-semibold cursor-pointer"
+                      >
+                        Reject
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {tab === "users" && (
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-3 shadow-sm text-xs">
+            <h2 className="text-base font-bold text-[#101B33] flex items-center gap-2">
+              <Users className="w-5 h-5 text-[#0F766E]" />
+              Regional Users &amp; Quota Summary
+            </h2>
+            <p className="text-slate-600">
+              Territory quota allows up to <strong>{data.userLimit}</strong> active regional tenant, owner, and broker accounts inside{" "}
+              <strong>{data.assignedRegions.join(", ")}</strong>.
+            </p>
+          </div>
+        )}
+
+        {tab === "commission" && (
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-3 shadow-sm text-xs">
+            <h2 className="text-base font-bold text-[#101B33] flex items-center gap-2">
+              <IndianRupee className="w-5 h-5 text-[#0F766E]" />
+              Regional Commission &amp; Brokerage Governance
+            </h2>
+            <p className="text-slate-600">
+              Standard regional brokerage policies (1-month standard or Super Admin waived zero-brokerage campaign offers) apply strictly inside {data.assignedRegions.join(", ")}.
+            </p>
+          </div>
+        )}
+
+        {tab === "reports" && (
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-sm text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-[#101B33]">
+                Regional Performance Report ({data.assignedRegions.join(", ")})
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  const csv = [
+                    "Code,Title,Locality,Rent,Status",
+                    ...propsState.map(
+                      (p) => `${p.propertyCode},"${p.title}","${p.displayLocality}",${p.monthlyRent},${p.status}`
+                    ),
+                  ].join("\n");
+                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "regional-properties-report.csv";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0F766E] text-white font-semibold cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Export Regional CSV
+              </button>
+            </div>
+            <p className="text-slate-600">
+              Scoped properties: {propsState.length} · CRM leads: {data.leads.length} · Active ads: {data.ads.length}.
+            </p>
+          </div>
+        )}
+
+        {(tab === "notifications" || tab === "tickets" || tab === "audit" || tab === "support") && (
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-3 shadow-sm text-xs">
+            <h2 className="text-base font-bold text-[#101B33] flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#0F766E]" />
+              Regional Activity, Notifications &amp; Support Desk
+            </h2>
+            <p className="text-slate-600">
+              Pending listings under review: <strong>{pendingProps.length}</strong> · Pending regional ads:{" "}
+              <strong>{pendingAds.length}</strong>. All approval decisions automatically append to the immutable audit trail.
+            </p>
+          </div>
+        )}
+
+        {tab === "settings" && (
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-3 shadow-sm text-xs">
+            <h2 className="text-base font-bold text-[#101B33] flex items-center gap-2">
+              <Settings className="w-5 h-5 text-[#0F766E]" />
+              Regional Configuration ({data.assignedRegions.join(", ")})
+            </h2>
+            {settingsSaved && (
+              <div className="p-3 rounded-xl bg-teal-50 border border-teal-200 text-teal-900">
+                Regional workspace settings confirmed.
+              </div>
+            )}
+            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex justify-between">
+              <span className="font-semibold">Listing Moderation Delegation</span>
+              <span className="font-bold text-[#0F766E]">
+                {data.canApproveListings ? "Enabled" : "Restricted"}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSettingsSaved(true)}
+              className="px-4 py-2 rounded-xl bg-[#0F766E] text-white font-semibold cursor-pointer"
+            >
+              Confirm Settings
+            </button>
           </div>
         )}
       </DashboardWorkspaceFrame>

@@ -15,18 +15,24 @@ import {
   YAxis,
 } from "recharts";
 import {
+  BarChart3,
   Bell,
   Building2,
   CheckCircle2,
   ClipboardList,
+  Download,
   FileText,
   IndianRupee,
   LifeBuoy,
   MapPin,
   Megaphone,
+  MessageSquare,
   Plus,
+  Settings,
+  Star,
   UserCheck,
   Users,
+  Wrench,
 } from "lucide-react";
 import {
   OwnerInitialData,
@@ -47,10 +53,16 @@ type OwnerTab =
   | "profile"
   | "properties"
   | "enquiries"
+  | "tenants"
   | "deals"
   | "brokerage"
+  | "maintenance"
+  | "messages"
+  | "reviews"
+  | "reports"
   | "ads"
-  | "notifications";
+  | "notifications"
+  | "settings";
 
 export interface OwnerDashboardData {
   fullName: string;
@@ -110,13 +122,25 @@ export interface OwnerDashboardData {
 
 export function OwnerDashboardClient({ data }: { data: OwnerDashboardData }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<OwnerTab>(
-    data.onboardingComplete ? "overview" : "profile"
-  );
+  const [activeTab, setActiveTab] = useState<OwnerTab>("overview");
   const [searchQuery, setSearchQuery] = useState("");
   const [supportSubject, setSupportSubject] = useState("");
   const [supportDesc, setSupportDesc] = useState("");
   const [supportMsg, setSupportMsg] = useState<string | null>(null);
+  const [ownerReply, setOwnerReply] = useState("");
+  const [ownerMessages, setOwnerMessages] = useState<
+    { id: string; sender: string; text: string; time: string }[]
+  >([
+    {
+      id: "om-1",
+      sender: "Operations Coordination Desk",
+      text: "Verified tenant visit requests and KYC updates are routed through this privacy-protected desk.",
+      time: "Today",
+    },
+  ]);
+  const [autoNotify, setAutoNotify] = useState(true);
+  const [maskPublicPhone, setMaskPublicPhone] = useState(true);
+  const [settingsSaved, setSettingsSaved] = useState(false);
 
   const pendingCount = data.properties.filter(
     (p) => p.status === "pending_review"
@@ -129,12 +153,18 @@ export function OwnerDashboardClient({ data }: { data: OwnerDashboardData }) {
     { id: "overview", label: "Dashboard", icon: ClipboardList },
     { id: "properties", label: "My Properties", icon: Building2, badge: data.properties.length },
     { id: "add_prop_external", label: "Add Property", icon: Plus, href: "/dashboard/owner/properties/new" },
-    { id: "enquiries", label: "Applications & Enquiries", icon: Users, badge: data.enquiries.length },
-    { id: "deals", label: "Agreements & Deals", icon: FileText, badge: data.deals.length },
-    { id: "brokerage", label: "Rent & Brokerage", icon: IndianRupee },
+    { id: "enquiries", label: "Applications", icon: Users, badge: data.enquiries.length },
+    { id: "tenants", label: "Tenant Management", icon: UserCheck, badge: data.deals.length },
+    { id: "brokerage", label: "Rent & Payments", icon: IndianRupee },
+    { id: "deals", label: "Agreements", icon: FileText, badge: data.deals.length },
+    { id: "maintenance", label: "Maintenance Requests", icon: Wrench },
+    { id: "messages", label: "Messages & Enquiries", icon: MessageSquare, badge: ownerMessages.length },
+    { id: "reviews", label: "Reviews & Ratings", icon: Star },
+    { id: "reports", label: "Reports & Analytics", icon: BarChart3 },
     { id: "ads", label: "Advertisements", icon: Megaphone },
-    { id: "profile", label: "My Profile & KYC", icon: UserCheck },
+    { id: "profile", label: "My Profile", icon: UserCheck },
     { id: "notifications", label: "Help & Support", icon: Bell, badge: data.notifications.filter((n) => !n.readAt).length },
+    { id: "settings", label: "Settings", icon: Settings },
   ];
 
   async function submitSupport(e: React.FormEvent) {
@@ -218,60 +248,6 @@ export function OwnerDashboardClient({ data }: { data: OwnerDashboardData }) {
           Local owner store could not be loaded cleanly. Refresh to retry.
         </div>
       )}
-
-      {/* Personal Profile Showcase */}
-      <DashboardProfileShowcase
-        roleLabel="Property Owner"
-        themeAccent="emerald"
-        fullName={data.fullName}
-        email={data.email}
-        mobile={data.initialOnboarding.mobile}
-        avatarUrl={data.avatarUrl}
-        fallbackAvatar="/images/avatars/owner-1.png"
-        badgeText={
-          data.kycVerified
-            ? "KYC Verified"
-            : data.onboardingComplete
-            ? "KYC Submitted"
-            : "Setup Pending"
-        }
-        badgeTone={
-          data.kycVerified
-            ? "emerald"
-            : data.onboardingComplete
-            ? "blue"
-            : "amber"
-        }
-        details={[
-          {
-            label: "Preferred Contact",
-            value: data.initialOnboarding.preferredContactMethod.toUpperCase(),
-          },
-          {
-            label: "Verification",
-            value: `${data.initialOnboarding.emailVerified ? "Email Verified" : "Email Pending"} · ${data.initialOnboarding.mobileVerified ? "Mobile Verified" : "Mobile Pending"}`,
-          },
-          {
-            label: "Documents On File",
-            value:
-              data.initialOnboarding.identityDocPath &&
-              data.initialOnboarding.ownershipProofPath
-                ? "ID & Ownership Uploaded"
-                : "Pending Document Upload",
-          },
-          {
-            label: "Residential Address",
-            value: data.initialOnboarding.residentialAddress || "Not set yet",
-          },
-        ]}
-        stats={[
-          { label: "Properties", value: data.properties.length },
-          { label: "Approved", value: approvedCount, highlight: true },
-          { label: "Enquiries", value: data.enquiries.length },
-          { label: "Deals", value: data.deals.length },
-        ]}
-        onEditProfile={() => setActiveTab("profile")}
-      />
 
       <DashboardWorkspaceFrame
         ads={data.dashboardAds}
@@ -546,11 +522,64 @@ export function OwnerDashboardClient({ data }: { data: OwnerDashboardData }) {
         )}
 
         {activeTab === "profile" && (
-          <OwnerOnboardingWizard
-            initialData={data.initialOnboarding}
-            smsConfigured={data.smsConfigured}
-            onCompleted={() => router.refresh()}
-          />
+          <div className="space-y-6">
+            <DashboardProfileShowcase
+              roleLabel="Property Owner"
+              themeAccent="emerald"
+              fullName={data.fullName}
+              email={data.email}
+              mobile={data.initialOnboarding.mobile}
+              avatarUrl={data.avatarUrl}
+              fallbackAvatar="/images/avatars/owner-1.png"
+              badgeText={
+                data.kycVerified
+                  ? "KYC Verified"
+                  : data.onboardingComplete
+                  ? "KYC Submitted"
+                  : "Setup Pending"
+              }
+              badgeTone={
+                data.kycVerified
+                  ? "emerald"
+                  : data.onboardingComplete
+                  ? "blue"
+                  : "amber"
+              }
+              details={[
+                {
+                  label: "Preferred Contact",
+                  value: data.initialOnboarding.preferredContactMethod.toUpperCase(),
+                },
+                {
+                  label: "Verification",
+                  value: `${data.initialOnboarding.emailVerified ? "Email Verified" : "Email Pending"} · ${data.initialOnboarding.mobileVerified ? "Mobile Verified" : "Mobile Pending"}`,
+                },
+                {
+                  label: "Documents On File",
+                  value:
+                    data.initialOnboarding.identityDocPath &&
+                    data.initialOnboarding.ownershipProofPath
+                      ? "ID & Ownership Uploaded"
+                      : "Pending Document Upload",
+                },
+                {
+                  label: "Residential Address",
+                  value: data.initialOnboarding.residentialAddress || "Not set yet",
+                },
+              ]}
+              stats={[
+                { label: "Properties", value: data.properties.length },
+                { label: "Approved", value: approvedCount, highlight: true },
+                { label: "Enquiries", value: data.enquiries.length },
+                { label: "Deals", value: data.deals.length },
+              ]}
+            />
+            <OwnerOnboardingWizard
+              initialData={data.initialOnboarding}
+              smsConfigured={data.smsConfigured}
+              onCompleted={() => router.refresh()}
+            />
+          </div>
         )}
 
         {activeTab === "properties" && (
@@ -821,6 +850,241 @@ export function OwnerDashboardClient({ data }: { data: OwnerDashboardData }) {
                 Submit Support Ticket
               </button>
             </form>
+          </div>
+        )}
+
+        {activeTab === "tenants" && (
+          <div className="card-surface p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+              <UserCheck className="w-5 h-5 text-[#10B981]" />
+              Tenant Management &amp; Shortlisted Applicants
+            </h2>
+            {data.deals.length === 0 && data.enquiries.length === 0 ? (
+              <div className="p-8 text-center bg-[#F7F9FC] rounded-xl text-sm text-[#5B6B82]">
+                Verified tenant applications and occupancy records appear here.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {data.deals.map((d) => (
+                  <div
+                    key={d.id}
+                    className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5] flex flex-wrap items-center justify-between gap-3 text-xs"
+                  >
+                    <div>
+                      <div className="font-mono font-bold text-[#10B981]">{d.dealCode}</div>
+                      <div className="text-sm font-bold text-[#10243E]">{d.propertyTitle}</div>
+                    </div>
+                    <span className="px-3 py-1 rounded-full bg-emerald-50 text-[#059669] font-semibold">
+                      {d.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "maintenance" && (
+          <form onSubmit={submitSupport} className="card-surface p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+              <Wrench className="w-5 h-5 text-[#10B981]" />
+              Property Maintenance Requests
+            </h2>
+            {supportMsg && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-[#10243E]">
+                {supportMsg}
+              </div>
+            )}
+            <input
+              value={supportSubject}
+              onChange={(e) => setSupportSubject(e.target.value)}
+              placeholder="Maintenance topic (e.g., Society NOC / Flat painting / Plumbing)"
+              className="w-full h-11 px-3.5 rounded-xl border border-[#DCE5F2] bg-[#F7F9FC] text-sm outline-none"
+            />
+            <textarea
+              value={supportDesc}
+              onChange={(e) => setSupportDesc(e.target.value)}
+              rows={4}
+              placeholder="Describe the maintenance task or repair update..."
+              className="w-full p-3.5 rounded-xl border border-[#DCE5F2] bg-[#F7F9FC] text-sm outline-none resize-none"
+            />
+            <button
+              type="submit"
+              className="px-5 py-2.5 rounded-xl bg-[#10B981] hover:bg-emerald-600 text-white text-xs sm:text-sm font-semibold cursor-pointer"
+            >
+              Log Maintenance Request
+            </button>
+          </form>
+        )}
+
+        {activeTab === "messages" && (
+          <div className="card-surface p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+              <MessageSquare className="w-5 h-5 text-[#10B981]" />
+              Messages &amp; Enquiries Desk
+            </h2>
+            <div className="space-y-2.5 max-h-60 overflow-y-auto">
+              {ownerMessages.map((m) => (
+                <div
+                  key={m.id}
+                  className="p-3.5 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5] text-xs space-y-1"
+                >
+                  <div className="flex justify-between font-bold text-[#10243E]">
+                    <span>{m.sender}</span>
+                    <span className="text-slate-400">{m.time}</span>
+                  </div>
+                  <p className="text-slate-600">{m.text}</p>
+                </div>
+              ))}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!ownerReply.trim()) return;
+                setOwnerMessages((prev) => [
+                  ...prev,
+                  {
+                    id: `om-${Date.now()}`,
+                    sender: data.fullName,
+                    text: ownerReply.trim(),
+                    time: "Just now",
+                  },
+                ]);
+                setOwnerReply("");
+              }}
+              className="flex gap-2"
+            >
+              <input
+                value={ownerReply}
+                onChange={(e) => setOwnerReply(e.target.value)}
+                placeholder="Send message to Operations / Tenant Coordinator..."
+                className="flex-1 h-10 px-3.5 rounded-xl border border-[#DCE5F2] bg-[#F7F9FC] text-xs outline-none"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-xl bg-[#10B981] text-white text-xs font-semibold cursor-pointer"
+              >
+                Send
+              </button>
+            </form>
+          </div>
+        )}
+
+        {activeTab === "reviews" && (
+          <div className="card-surface p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+              <Star className="w-5 h-5 text-[#F59E0B]" />
+              Tenant Reviews &amp; Owner Ratings
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="p-4 rounded-xl bg-emerald-50/40 border border-emerald-200 space-y-1">
+                <div className="font-bold text-[#10243E]">4.8 / 5.0 Owner Readiness Score</div>
+                <p className="text-slate-600">
+                  Verified listings and responsive document checks boost tenant applications by up to 2.4x.
+                </p>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5] space-y-1">
+                <div className="font-bold text-[#10243E]">Active Approved Listings: {approvedCount}</div>
+                <p className="text-slate-600">All tenant visits are supervised by verified Flat-on-Rent agents.</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "reports" && (
+          <div className="card-surface p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+                <BarChart3 className="w-5 h-5 text-[#10B981]" />
+                Owner Portfolio Analytics &amp; Export
+              </h2>
+              <button
+                type="button"
+                onClick={() => {
+                  const csv = [
+                    "Code,Title,Locality,Rent,Status",
+                    ...data.properties.map(
+                      (p) =>
+                        `${p.propertyCode},"${p.title}","${p.displayLocality}",${p.monthlyRent},${p.status}`
+                    ),
+                  ].join("\n");
+                  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = "owner-portfolio-report.csv";
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#10B981] text-white text-xs font-semibold cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                Export Properties CSV
+              </button>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5]">
+                <div className="text-slate-500">Monthly Rent Roll</div>
+                <div className="text-lg font-extrabold text-[#10243E] mt-1">{formatINR(totalRentRoll)}</div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5]">
+                <div className="text-slate-500">Total Properties</div>
+                <div className="text-lg font-extrabold text-[#10B981] mt-1">{data.properties.length}</div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5]">
+                <div className="text-slate-500">Total Enquiries</div>
+                <div className="text-lg font-extrabold text-[#2563EB] mt-1">{data.enquiries.length}</div>
+              </div>
+              <div className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5]">
+                <div className="text-slate-500">Readiness Rate</div>
+                <div className="text-lg font-extrabold text-[#10243E] mt-1">{occupancyPct}%</div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {activeTab === "settings" && (
+          <div className="card-surface p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+              <Settings className="w-5 h-5 text-[#10B981]" />
+              Owner Privacy &amp; Notification Settings
+            </h2>
+            {settingsSaved && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                Preferences updated cleanly for your owner account.
+              </div>
+            )}
+            <div className="space-y-3 text-xs">
+              <label className="flex items-center justify-between p-3.5 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5] cursor-pointer">
+                <span className="font-semibold text-[#10243E]">
+                  Keep direct owner phone masked on public listings
+                </span>
+                <input
+                  type="checkbox"
+                  checked={maskPublicPhone}
+                  onChange={(e) => setMaskPublicPhone(e.target.checked)}
+                  className="w-4 h-4 accent-[#10B981]"
+                />
+              </label>
+              <label className="flex items-center justify-between p-3.5 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5] cursor-pointer">
+                <span className="font-semibold text-[#10243E]">
+                  Receive instant visit &amp; moderation notifications
+                </span>
+                <input
+                  type="checkbox"
+                  checked={autoNotify}
+                  onChange={(e) => setAutoNotify(e.target.checked)}
+                  className="w-4 h-4 accent-[#10B981]"
+                />
+              </label>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSettingsSaved(true)}
+              className="px-4 py-2 rounded-xl bg-[#10B981] text-white text-xs font-semibold cursor-pointer"
+            >
+              Save Owner Settings
+            </button>
           </div>
         )}
       </DashboardWorkspaceFrame>

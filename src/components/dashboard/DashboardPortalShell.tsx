@@ -89,6 +89,8 @@ export function DashboardPortalShell({
   promoCtaLabel,
   promoCtaTab,
   promoCtaHref,
+  promoBannerImage = "/images/hero-modern-apartment.jpg",
+  bannerBgImage = "/images/hero-city-skyline.jpg",
   navItems,
   activeTab,
   onTabChange,
@@ -113,6 +115,8 @@ export function DashboardPortalShell({
   promoCtaLabel: string;
   promoCtaTab?: string;
   promoCtaHref?: string;
+  promoBannerImage?: string;
+  bannerBgImage?: string;
   navItems: PortalNavItem[];
   activeTab: string;
   onTabChange: (id: string) => void;
@@ -204,6 +208,9 @@ export function DashboardPortalShell({
                   onClick={() => {
                     onTabChange(item.id);
                     setMobileNavOpen(false);
+                    if (typeof window !== "undefined" && window.scrollY > 140) {
+                      window.scrollTo({ top: 80, behavior: "smooth" });
+                    }
                   }}
                   className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
                     isActive
@@ -233,11 +240,16 @@ export function DashboardPortalShell({
           }`}
         >
           <div
-            className={`rounded-2xl bg-gradient-to-br ${cfg.promoGradient} border border-white/15 p-3.5 space-y-2.5`}
+            className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${cfg.promoGradient} border border-white/15 p-3.5 space-y-2.5`}
           >
+            <img
+              src={promoBannerImage}
+              alt="Portal spotlight"
+              className="w-full h-16 rounded-xl object-cover border border-white/20"
+            />
             <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#FDE68A]">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>{promoTitle}</span>
+              <Sparkles className="w-3.5 h-3.5 shrink-0" />
+              <span className="leading-snug">{promoTitle}</span>
             </div>
             {promoCtaHref ? (
               <Link
@@ -329,43 +341,49 @@ export function DashboardPortalShell({
           </div>
         </div>
 
-        {/* Architectural Skyline Greeting Banner matching Reference Images */}
-        <div className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm grid grid-cols-1 lg:grid-cols-12 items-center">
-          <div className="lg:col-span-8 p-5 sm:p-6 relative">
-            <h1 className="text-xl sm:text-2xl font-extrabold text-[#101B33]">
-              {greetingTitle}
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">
-              {greetingSubtitle}
-            </p>
-          </div>
+        {/* Full-Width Architectural Skyline Welcome Banner matching Reference Screenshots */}
+        <div className="relative rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm">
+          <img
+            src={bannerBgImage}
+            alt="City skyline welcome banner"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-90"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-white via-white/90 to-white/15" />
 
-          <div
-            className={`lg:col-span-4 h-full min-h-[96px] relative flex items-center justify-end p-5 ${cfg.bannerAccentBg} text-white overflow-hidden`}
-          >
-            <img
-              src="/images/hero-city-skyline.jpg"
-              alt="City skyline"
-              className="absolute inset-0 w-full h-full object-cover opacity-25 mix-blend-luminosity"
-            />
-            <div className="relative z-10 text-right space-y-1">
-              <div className="text-sm font-extrabold leading-snug">{promoTitle}</div>
-              {promoCtaHref ? (
-                <Link
-                  href={promoCtaHref}
-                  className="inline-block px-3 py-1 rounded-lg bg-white text-[#101B33] text-[11px] font-bold"
-                >
-                  {promoCtaLabel}
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => promoCtaTab && onTabChange(promoCtaTab)}
-                  className="inline-block px-3 py-1 rounded-lg bg-white text-[#101B33] text-[11px] font-bold cursor-pointer"
-                >
-                  {promoCtaLabel}
-                </button>
-              )}
+          <div className="relative z-10 px-5 py-5 sm:px-7 sm:py-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="max-w-xl">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-[#101B33] tracking-tight">
+                {greetingTitle}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-700 font-medium mt-1">
+                {greetingSubtitle}
+              </p>
+            </div>
+
+            <div
+              className={`rounded-2xl ${cfg.bannerAccentBg} text-white px-5 py-3.5 shadow-lg border border-white/25 flex items-center gap-4 shrink-0`}
+            >
+              <div className="text-right space-y-1">
+                <div className="text-xs sm:text-sm font-extrabold leading-snug">
+                  {promoTitle}
+                </div>
+                {promoCtaHref ? (
+                  <Link
+                    href={promoCtaHref}
+                    className="inline-block px-3 py-1 rounded-lg bg-white text-[#101B33] text-[11px] font-bold hover:bg-slate-100 transition-colors"
+                  >
+                    {promoCtaLabel}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => promoCtaTab && onTabChange(promoCtaTab)}
+                    className="inline-block px-3 py-1 rounded-lg bg-white text-[#101B33] text-[11px] font-bold hover:bg-slate-100 transition-colors cursor-pointer"
+                  >
+                    {promoCtaLabel}
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         </div>
