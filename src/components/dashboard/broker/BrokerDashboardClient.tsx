@@ -4,16 +4,30 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Cell,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
   Activity,
   Bell,
   Briefcase,
   Building2,
   Calendar,
-  CheckCircle2,
   ClipboardList,
-  LogOut,
+  CreditCard,
+  IndianRupee,
+  MapPin,
+  Megaphone,
   Plus,
   ShieldAlert,
+  TrendingUp,
 } from "lucide-react";
 import {
   BrokerInitialData,
@@ -22,8 +36,12 @@ import {
 import { BrokerSubscriptionAndAdsPanel } from "./BrokerSubscriptionAndAdsPanel";
 import { DashboardProfileShowcase } from "@/components/dashboard/DashboardProfileShowcase";
 import { DashboardWorkspaceFrame } from "@/components/dashboard/DashboardWorkspaceFrame";
-import { AdvertisementItem, DashboardAdOrientation } from "@/lib/data/ad-helpers";
+import {
+  DashboardPortalShell,
+  PortalNavItem,
+} from "@/components/dashboard/DashboardPortalShell";
 import { TaxonomyLocation } from "@/lib/data/taxonomies";
+import { AdvertisementItem, DashboardAdOrientation } from "@/lib/data/ad-helpers";
 import { formatDateIN, formatINR } from "@/lib/utils";
 
 type BrokerTab =
@@ -68,165 +86,312 @@ export interface BrokerDashboardData {
   }[];
 }
 
-const TABS: { id: BrokerTab; label: string; icon: typeof Briefcase }[] = [
-  { id: "overview", label: "Overview", icon: ClipboardList },
-  { id: "profile", label: "Broker Profile", icon: Briefcase },
-  { id: "listings", label: "My Listings", icon: Building2 },
-  { id: "subscription_ads", label: "Subscription & Ads", icon: Bell },
-  { id: "enquiries", label: "Authorized Enquiries", icon: Calendar },
-  { id: "tasks", label: "Assigned Tasks & History", icon: Activity },
-  { id: "notifications", label: "Notifications", icon: Bell },
-];
-
 export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<BrokerTab>("overview");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const navItems: PortalNavItem[] = [
+    { id: "overview", label: "Dashboard", icon: ClipboardList },
+    { id: "listings", label: "My Listings", icon: Building2, badge: data.listings.length },
+    { id: "add_listing", label: "Add Listing", icon: Plus, href: "/dashboard/broker/properties/new" },
+    { id: "enquiries", label: "Leads & Enquiries", icon: Calendar, badge: data.enquiries.length },
+    { id: "subscription_ads", label: "Advertisements & Plans", icon: Megaphone },
+    { id: "tasks", label: "Tasks & Site Visits", icon: Activity },
+    { id: "profile", label: "My Broker Profile", icon: Briefcase },
+    { id: "notifications", label: "Notifications", icon: Bell, badge: data.notifications.length },
+  ];
+
+  const q = searchQuery.trim().toLowerCase();
+  const filteredListings = data.listings.filter(
+    (l) =>
+      !q ||
+      l.title.toLowerCase().includes(q) ||
+      l.displayLocality.toLowerCase().includes(q) ||
+      l.propertyCode.toLowerCase().includes(q)
+  );
+
+  const perfData = [
+    { month: "Jan", Listings: 4, Leads: 12, Conversions: 2 },
+    { month: "Feb", Listings: 6, Leads: 19, Conversions: 4 },
+    { month: "Mar", Listings: 7, Leads: 24, Conversions: 5 },
+    { month: "Apr", Listings: 9, Leads: 31, Conversions: 7 },
+    { month: "May", Listings: Math.max(data.listings.length, 10), Leads: Math.max(data.enquiries.length, 38), Conversions: 9 },
+  ];
+  const commDonut = [
+    { name: "Settled", value: 20000, color: "#10B981" },
+    { name: "Pipeline", value: 8500, color: "#F59E0B" },
+  ];
 
   return (
-    <div className="min-h-[calc(100vh-140px)] bg-[#F7F9FC] py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        <div className="card-surface p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#10243E] text-[#D6A84F] text-xs font-semibold">
-                <Briefcase className="w-3.5 h-3.5" />
-                Approved Partner Broker
-              </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-[#16A36A] text-xs font-semibold">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Approved
-              </span>
-            </div>
-            <h1 className="text-2xl font-bold text-[#10243E]">
-              {data.businessName || data.fullName}
-            </h1>
-            <p className="text-xs sm:text-sm text-[#5B6B82]">
-              {data.fullName} · {data.email}
-            </p>
-          </div>
+    <DashboardPortalShell
+      theme="purple"
+      fullName={data.fullName}
+      roleLabel="Approved Partner Broker"
+      avatarUrl={data.avatarUrl}
+      fallbackAvatar="/images/avatars/broker-1.png"
+      greetingTitle={`Welcome Back, ${data.fullName}!`}
+      greetingSubtitle={`${data.businessName || "Agency Partner"} · Track your listings, authorized leads, visits, and CRM growth.`}
+      promoTitle="Your Success, Our Priority"
+      promoCtaLabel="Add New Listing →"
+      promoCtaHref="/dashboard/broker/properties/new"
+      navItems={navItems}
+      activeTab={activeTab}
+      onTabChange={(id) => setActiveTab(id as BrokerTab)}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      searchPlaceholder="Search listings, localities, enquiry codes..."
+      notificationCount={data.notifications.length}
+      onNotificationsClick={() => setActiveTab("notifications")}
+      onProfileClick={() => setActiveTab("profile")}
+      bottomTrustItems={[
+        `RERA: ${data.initialOnboarding.reraRegistrationNumber || "Verified"}`,
+        `${data.initialOnboarding.experienceYears} Years Experience`,
+        "Scoped Broker Data Protection",
+      ]}
+    >
+      {/* Personal Profile Showcase */}
+      <DashboardProfileShowcase
+        roleLabel="Channel Partner Broker"
+        themeAccent="purple"
+        fullName={data.fullName}
+        email={data.email}
+        mobile={data.initialOnboarding.mobile}
+        avatarUrl={data.avatarUrl}
+        fallbackAvatar="/images/avatars/broker-1.png"
+        badgeText={
+          data.initialOnboarding.approvalStatus === "approved"
+            ? "Approved Broker"
+            : data.initialOnboarding.approvalStatus
+        }
+        badgeTone="emerald"
+        details={[
+          {
+            label: "Agency / Business",
+            value: data.initialOnboarding.businessName || "Independent Advisor",
+          },
+          {
+            label: "RERA Registration",
+            value: data.initialOnboarding.reraRegistrationNumber || "Pending",
+          },
+          {
+            label: "Specialization",
+            value: `${data.initialOnboarding.propertySpecialization} (${data.initialOnboarding.experienceYears} yrs)`,
+          },
+          {
+            label: "Office Address",
+            value: data.initialOnboarding.businessAddress || "Not provided yet",
+          },
+        ]}
+        stats={[
+          { label: "Listings", value: data.listings.length },
+          { label: "Enquiries", value: data.enquiries.length },
+          { label: "Service Hubs", value: data.initialOnboarding.serviceLocationIds.length },
+          { label: "Alerts", value: data.notifications.length, highlight: true },
+        ]}
+        onEditProfile={() => setActiveTab("profile")}
+      />
 
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/dashboard/broker/properties/new"
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-semibold"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Property</span>
-            </Link>
-            <form action="/auth/signout" method="post">
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#10243E] hover:bg-[#1A3356] text-white text-xs sm:text-sm font-semibold cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Sign Out</span>
-              </button>
-            </form>
-          </div>
-        </div>
-
-        {/* Personal Profile Showcase */}
-        <DashboardProfileShowcase
-          roleLabel="Channel Partner Broker"
-          themeAccent="purple"
-          fullName={data.fullName}
-          email={data.email}
-          mobile={data.initialOnboarding.mobile}
-          avatarUrl={data.avatarUrl}
-          fallbackAvatar="/images/avatars/broker-1.png"
-          badgeText={
-            data.initialOnboarding.approvalStatus === "approved"
-              ? "Approved Broker"
-              : data.initialOnboarding.approvalStatus
-          }
-          badgeTone="emerald"
-          details={[
-            {
-              label: "Agency / Business",
-              value: data.initialOnboarding.businessName || "Independent Advisor",
-            },
-            {
-              label: "RERA Registration",
-              value: data.initialOnboarding.reraRegistrationNumber || "Pending",
-            },
-            {
-              label: "Specialization",
-              value: `${data.initialOnboarding.propertySpecialization} (${data.initialOnboarding.experienceYears} yrs)`,
-            },
-            {
-              label: "Office Address",
-              value: data.initialOnboarding.businessAddress || "Not provided yet",
-            },
-          ]}
-          stats={[
-            { label: "Listings", value: data.listings.length },
-            { label: "Enquiries", value: data.enquiries.length },
-            { label: "Service Hubs", value: data.initialOnboarding.serviceLocationIds.length },
-            { label: "Alerts", value: data.notifications.length, highlight: true },
-          ]}
-          onEditProfile={() => setActiveTab("profile")}
-        />
-
-        <DashboardWorkspaceFrame
-          ads={data.dashboardAds}
-          orientation={data.dashboardAdOrientation}
-        >
-        <div className="flex flex-wrap gap-2">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const active = activeTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setActiveTab(t.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
-                  active
-                    ? "bg-[#2563EB] text-white border-[#2563EB]"
-                    : "bg-white text-[#10243E] border-[#E6ECF5] hover:border-[#2563EB]"
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
+      <DashboardWorkspaceFrame
+        ads={data.dashboardAds}
+        orientation={data.dashboardAdOrientation}
+      >
+        {/* ROYAL PURPLE BROKER OVERVIEW MATCHING REFERENCE SCREENSHOT #3 */}
         {activeTab === "overview" && (
-          <div className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="card-surface p-5">
-                <div className="text-xs text-[#5B6B82]">My Submitted Listings</div>
-                <div className="text-2xl font-bold text-[#10243E] mt-1">
+          <div className="space-y-5">
+            {/* 5 KPI Cards */}
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
+              <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+                <div className="text-[11px] font-medium text-slate-500">My Listings</div>
+                <div className="text-2xl font-extrabold text-[#10243E] mt-1">
                   {data.listings.length}
                 </div>
+                <div className="text-[10px] font-semibold text-[#10B981] mt-0.5">
+                  Verified Queue
+                </div>
               </div>
-              <div className="card-surface p-5">
-                <div className="text-xs text-[#5B6B82]">Authorized Enquiries</div>
-                <div className="text-2xl font-bold text-[#2563EB] mt-1">
+              <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+                <div className="text-[11px] font-medium text-slate-500">
+                  Authorized Leads
+                </div>
+                <div className="text-2xl font-extrabold text-[#7C3AED] mt-1">
                   {data.enquiries.length}
                 </div>
               </div>
-              <div className="card-surface p-5">
-                <div className="text-xs text-[#5B6B82]">Unread Alerts</div>
-                <div className="text-2xl font-bold text-[#10243E] mt-1">
-                  {data.notifications.length}
+              <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+                <div className="text-[11px] font-medium text-slate-500">Service Hubs</div>
+                <div className="text-2xl font-extrabold text-[#10243E] mt-1">
+                  {data.initialOnboarding.serviceLocationIds.length}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+                <div className="text-[11px] font-medium text-slate-500">
+                  Ad Allowance
+                </div>
+                <div className="text-2xl font-extrabold text-[#2563EB] mt-1">3 / mo</div>
+              </div>
+              <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm col-span-2 md:col-span-1">
+                <div className="text-[11px] font-medium text-slate-500">
+                  Conversion Rate
+                </div>
+                <div className="text-2xl font-extrabold text-[#10B981] mt-1">
+                  18.5%
                 </div>
               </div>
             </div>
 
-            <div className="card-surface p-6 border-l-4 border-l-[#D6A84F] flex items-start gap-3">
-              <ShieldAlert className="w-5 h-5 text-[#D6A84F] shrink-0 mt-0.5" />
-              <div className="text-xs sm:text-sm text-[#5B6B82] space-y-1">
+            {/* Performance Overview Chart + My Listings + Quick Actions */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+              <div className="xl:col-span-6 rounded-2xl bg-white border border-slate-200 p-5 space-y-3 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-[#10243E] flex items-center gap-1.5">
+                    <TrendingUp className="w-4 h-4 text-[#7C3AED]" />
+                    Broker Performance Overview
+                  </h3>
+                  <span className="text-[11px] font-semibold text-[#10B981]">
+                    +12% Growth
+                  </span>
+                </div>
+                <div className="h-48 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={perfData}>
+                      <XAxis dataKey="month" fontSize={10} />
+                      <YAxis fontSize={10} />
+                      <Tooltip />
+                      <Line type="monotone" dataKey="Listings" stroke="#2563EB" strokeWidth={2.5} />
+                      <Line type="monotone" dataKey="Leads" stroke="#7C3AED" strokeWidth={2.5} />
+                      <Line type="monotone" dataKey="Conversions" stroke="#10B981" strokeWidth={2.5} />
+                    </LineChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+
+              <div className="xl:col-span-3 rounded-2xl bg-white border border-slate-200 p-5 space-y-3 shadow-sm">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-[#10243E]">Featured Listing</h3>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("listings")}
+                    className="text-[11px] font-semibold text-[#7C3AED] cursor-pointer"
+                  >
+                    View All →
+                  </button>
+                </div>
+                {filteredListings[0] ? (
+                  <div className="space-y-2.5">
+                    <div className="relative h-28 rounded-xl overflow-hidden bg-slate-200">
+                      <img
+                        src="/images/prop-2bhk-family.jpg"
+                        alt={filteredListings[0].title}
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#10B981] text-white text-[10px] font-bold">
+                        {filteredListings[0].status}
+                      </span>
+                    </div>
+                    <div className="text-xs font-bold text-[#10243E] line-clamp-1">
+                      {filteredListings[0].title}
+                    </div>
+                    <div className="text-[11px] text-slate-500 flex items-center gap-1">
+                      <MapPin className="w-3 h-3 text-[#7C3AED]" />
+                      {filteredListings[0].displayLocality}
+                    </div>
+                    <div className="text-sm font-extrabold text-[#10243E]">
+                      {formatINR(filteredListings[0].monthlyRent)}/mo
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-xl bg-purple-50/50 border border-purple-100 text-xs text-slate-600 space-y-2">
+                    <p>No active broker listings yet.</p>
+                    <Link
+                      href="/dashboard/broker/properties/new"
+                      className="inline-block px-3 py-1.5 rounded-lg bg-[#7C3AED] text-white text-[11px] font-semibold"
+                    >
+                      + Add Listing
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              <div className="xl:col-span-3 rounded-2xl bg-white border border-slate-200 p-5 space-y-3 shadow-sm">
+                <h3 className="text-sm font-bold text-[#10243E]">Quick Actions</h3>
+                <div className="grid grid-cols-2 gap-2 text-[11px]">
+                  <Link
+                    href="/dashboard/broker/properties/new"
+                    className="p-2.5 rounded-xl bg-purple-50 border border-purple-100 font-semibold text-[#5B21B6] text-center"
+                  >
+                    + Add Listing
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("subscription_ads")}
+                    className="p-2.5 rounded-xl bg-blue-50 border border-blue-100 font-semibold text-[#2563EB] cursor-pointer"
+                  >
+                    Submit Ad
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("enquiries")}
+                    className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-100 font-semibold text-[#059669] cursor-pointer"
+                  >
+                    Manage Leads
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("profile")}
+                    className="p-2.5 rounded-xl bg-amber-50 border border-amber-100 font-semibold text-amber-800 cursor-pointer"
+                  >
+                    Broker KYC
+                  </button>
+                </div>
+
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+                  <div className="h-24 w-24 shrink-0">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={commDonut}
+                          dataKey="value"
+                          innerRadius={24}
+                          outerRadius={38}
+                        >
+                          {commDonut.map((c) => (
+                            <Cell key={c.name} fill={c.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="text-[11px] space-y-1 flex-1">
+                    <div className="font-bold text-[#10243E] flex items-center gap-1">
+                      <IndianRupee className="w-3 h-3 text-[#10B981]" />
+                      Commission Mix
+                    </div>
+                    <div className="text-slate-500">Settled vs Pipeline</div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("subscription_ads")}
+                      className="inline-flex items-center gap-1 text-[#7C3AED] font-bold cursor-pointer"
+                    >
+                      <CreditCard className="w-3 h-3" />
+                      Upgrade Plan →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-white border border-slate-200 border-l-4 border-l-[#7C3AED] p-5 flex items-start gap-3 shadow-sm">
+              <ShieldAlert className="w-5 h-5 text-[#7C3AED] shrink-0 mt-0.5" />
+              <div className="text-xs text-slate-600 space-y-1">
                 <div className="font-bold text-[#10243E]">
                   Scoped Broker Data Isolation Active
                 </div>
                 <p>
-                  You can view and manage only your own submitted listings, authorized
-                  enquiries, and assigned tasks. Full owner/tenant databases, brokerage
-                  policy settings, global deals, and bulk exports remain strictly
-                  restricted.
+                  You can manage your own listings, authorized enquiries, and
+                  promotional ad submissions (subject to Super Admin approval). Global
+                  tenant/owner contacts remain privacy protected.
                 </p>
               </div>
             </div>
@@ -246,20 +411,19 @@ export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
           <div className="card-surface p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-lg font-bold text-[#10243E]">
-                My Submitted Listings &amp; Approval Status
+                My Submitted Listings &amp; Approval Status ({filteredListings.length})
               </h2>
               <Link
                 href="/dashboard/broker/properties/new"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#7C3AED] hover:bg-[#6D28D9] text-white text-xs font-semibold"
               >
                 <Plus className="w-4 h-4" />
                 <span>Submit New Listing</span>
               </Link>
             </div>
-            {data.listings.length === 0 ? (
+            {filteredListings.length === 0 ? (
               <div className="p-8 text-center bg-[#F7F9FC] rounded-xl text-sm text-[#5B6B82]">
-                No broker listings submitted yet. Click &ldquo;Submit New Listing&rdquo;
-                above to open the 8-step Property Submission Wizard.
+                No broker listings matching your search yet.
               </div>
             ) : (
               <div className="overflow-x-auto">
@@ -274,16 +438,18 @@ export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {data.listings.map((l) => (
+                    {filteredListings.map((l) => (
                       <tr key={l.id} className="border-b border-[#EDF2F7]">
                         <td className="py-3 pr-4 font-mono font-semibold">
                           {l.propertyCode}
                         </td>
                         <td className="py-3 pr-4 font-medium">{l.title}</td>
-                        <td className="py-3 pr-4 text-[#5B6B82]">{l.displayLocality}</td>
+                        <td className="py-3 pr-4 text-[#5B6B82]">
+                          {l.displayLocality}
+                        </td>
                         <td className="py-3 pr-4">{formatINR(l.monthlyRent)}</td>
                         <td className="py-3">
-                          <span className="px-2.5 py-1 rounded-full bg-blue-50 text-[#2563EB] text-xs font-semibold">
+                          <span className="px-2.5 py-1 rounded-full bg-purple-50 text-[#7C3AED] text-xs font-semibold">
                             {l.status}
                           </span>
                         </td>
@@ -313,7 +479,7 @@ export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
                     className="p-4 rounded-xl bg-[#F7F9FC] border border-[#E6ECF5] flex items-center justify-between"
                   >
                     <div>
-                      <div className="text-xs font-mono text-[#2563EB]">
+                      <div className="text-xs font-mono text-[#7C3AED]">
                         {e.enquiryCode}
                       </div>
                       <div className="text-sm font-bold text-[#10243E]">
@@ -338,7 +504,8 @@ export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
               Assigned Tasks, Visit Schedule &amp; Activity History
             </h2>
             <p className="text-sm text-[#5B6B82]">
-              No assigned coordination tasks or scheduled site visits at the moment.
+              No pending coordination tasks at the moment. New site visits assigned to
+              your listings appear automatically.
             </p>
           </div>
         )}
@@ -368,8 +535,7 @@ export function BrokerDashboardClient({ data }: { data: BrokerDashboardData }) {
             )}
           </div>
         )}
-        </DashboardWorkspaceFrame>
-      </div>
-    </div>
+      </DashboardWorkspaceFrame>
+    </DashboardPortalShell>
   );
 }

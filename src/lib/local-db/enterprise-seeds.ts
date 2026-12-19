@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import {
   PERMISSION_ACTIONS,
   PERMISSION_MODULES,
-} from "@/lib/crm/enterprise-types";
+} from "../crm/enterprise-types";
 
 export type SeedRow = Record<string, unknown>;
 
@@ -412,4 +412,94 @@ export function createDefaultRegionalAds(now: string): SeedRow[] {
       updated_at: now,
     },
   ];
+}
+
+export function createDefaultBuilderLogos(now: string): SeedRow[] {
+  const rows = [
+    {
+      name: "TATA Housing",
+      tagline: "National Township Developer",
+      region: "Mumbai & Pan-India",
+      image_url: "/images/builders/tata-housing.png",
+    },
+    {
+      name: "Shree Adinath Enterprises",
+      tagline: "Builders & Developers",
+      region: "Boisar & Palghar",
+      image_url: "/images/builders/shree-adinath.jpg",
+    },
+    {
+      name: "BuildRich Construction",
+      tagline: "Empowering Construction Excellence",
+      region: "Mumbai & Palghar",
+      image_url: "/images/builders/buildrich.jpg",
+    },
+    {
+      name: "Eswari Builders",
+      tagline: "We Build Your Dreams",
+      region: "Residential Developments",
+      image_url: "/images/builders/eswari-builders.jpg",
+    },
+    {
+      name: "SR Developers",
+      tagline: "We Build Your Trust",
+      region: "Urban High-Rises",
+      image_url: "/images/builders/sr-developers.jpg",
+    },
+    {
+      name: "Shree Ostwal Builders Ltd.",
+      tagline: "Heritage Housing Partner",
+      region: "Boisar, Mira-Bhayandar & Palghar",
+      image_url: "/images/builders/shree-ostwal.jpg",
+    },
+    {
+      name: "Adhikari Projects",
+      tagline: "Modern Homes & Plazas",
+      region: "MMR & Suburbs",
+      image_url: "/images/builders/adhikari-projects.png",
+    },
+    {
+      name: "Ahir Buildcon",
+      tagline: "Quality Civic & Housing Partner",
+      region: "Palghar & Surat",
+      image_url: "/images/builders/ahir-buildcon.png",
+    },
+    {
+      name: "Palghar Skyline Developers",
+      tagline: "Integrated Rental Societies",
+      region: "Palghar District",
+      image_url: "/images/builders/palghar-skyline.png",
+    },
+    {
+      name: "Boisar Metro Infra",
+      tagline: "Residential & MIDC Housing",
+      region: "Boisar West & Tarapur",
+      image_url: "/images/builders/boisar-metro-infra.png",
+    },
+    {
+      name: "Tapi Crest Builders",
+      tagline: "Commercial & Family Enclaves",
+      region: "Surat Gujarat",
+      image_url: "/images/builders/tapi-crest-builders.png",
+    },
+    {
+      name: "Konkan Crown Realty",
+      tagline: "Coastal & Suburban Estates",
+      region: "Konkan & Goa Corridor",
+      image_url: "/images/builders/konkan-crown-realty.png",
+    },
+  ];
+
+  return rows.map((b, idx) => ({
+    id: seedUuid(`builder:${b.name}`),
+    name: b.name,
+    tagline: b.tagline,
+    region: b.region,
+    image_url: b.image_url,
+    is_enabled: true,
+    is_held: false,
+    sort_order: idx + 1,
+    created_at: now,
+    updated_at: now,
+  }));
 }

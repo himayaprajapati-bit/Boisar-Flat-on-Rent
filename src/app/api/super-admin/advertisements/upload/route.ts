@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
 import { requireStaffRolesApi } from "@/lib/auth/staff-api";
 
 const ALLOWED_MIME_EXT: Record<string, { ext: string; format: "png" | "jpeg" | "webp" | "gif" }> = {
@@ -10,6 +11,7 @@ const ALLOWED_MIME_EXT: Record<string, { ext: string; format: "png" | "jpeg" | "
   "image/jpg": { ext: "jpg", format: "jpeg" },
   "image/webp": { ext: "webp", format: "webp" },
   "image/gif": { ext: "gif", format: "gif" },
+  "image/avif": { ext: "png", format: "png" },
 };
 
 const MAX_AD_BYTES = 6 * 1024 * 1024;
@@ -42,7 +44,8 @@ export async function POST(request: Request) {
       );
     }
 
-    const buffer = Buffer.from(await file.arrayBuffer());
+    const rawBuffer = Buffer.from(await file.arrayBuffer());
+    const buffer = file.type === "image/avif" ? await sharp(rawBuffer).png().toBuffer() : rawBuffer;
     const uploadsDir = path.join(process.cwd(), "public", "uploads", "ads");
     fs.mkdirSync(uploadsDir, { recursive: true });
 

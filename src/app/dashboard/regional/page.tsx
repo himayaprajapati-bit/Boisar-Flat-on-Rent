@@ -96,6 +96,13 @@ export default async function RegionalDashboardPage() {
     properties: regionalProperties,
     leads: regionalLeads,
     ads: regionalAds,
+    plans: (db.subscription_plans || []).map((p) => ({
+      id: String(p.id),
+      name: String(p.name),
+      priceInr: Number(p.price_inr),
+      billingLabel: String(p.billing_label),
+      maxListings: Number(p.max_active_listings),
+    })),
   };
 
   return <RegionalDashboardClient data={data} />;

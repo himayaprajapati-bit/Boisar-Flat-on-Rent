@@ -669,3 +669,67 @@ test("Enterprise CRM lifecycle, regional targeting, subscriptions, and Supabase 
   assert.match(trackSrc, /sanitizeSafeTargetUrl/);
   assert.match(trackSrc, /checkRateLimit/);
 });
+
+test("Builder logos marquee, Super Admin builder-logos API, and 5 reference dashboards validate cleanly", () => {
+  const seedsSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/lib/local-db/enterprise-seeds.ts"),
+    "utf8"
+  );
+  const fnIdx = seedsSrc.indexOf("createDefaultBuilderLogos");
+  assert.ok(fnIdx !== -1, "Missing createDefaultBuilderLogos in enterprise-seeds.ts");
+  const logoMatches = [...seedsSrc.slice(fnIdx).matchAll(/image_url:\s*"(\/images\/builders\/[^"]+)"/g)];
+  assert.ok(logoMatches.length >= 10, `Expected at least 10 seeded builder logos, got ${logoMatches.length}`);
+  for (const m of logoMatches) {
+    assert.ok(
+      fs.existsSync(path.join(process.cwd(), "public", m[1].replace(/^\//, ""))),
+      `Missing builder logo file: ${m[1]}`
+    );
+  }
+
+  const builderApiSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/app/api/super-admin/builder-logos/route.ts"),
+    "utf8"
+  );
+  assert.match(builderApiSrc, /requireStaffRolesApi\(\["super_admin"\]\)/);
+  assert.match(builderApiSrc, /"hold"/);
+  assert.match(builderApiSrc, /"resume"/);
+  assert.match(builderApiSrc, /"enable"/);
+  assert.match(builderApiSrc, /"disable"/);
+  assert.match(builderApiSrc, /DELETE/);
+
+  const homePageSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/app/page.tsx"),
+    "utf8"
+  );
+  const heroIdx = homePageSrc.indexOf("<HeroSection");
+  const stripIdx = homePageSrc.indexOf("<BuilderLogosStrip");
+  assert.ok(heroIdx !== -1 && stripIdx > heroIdx, "BuilderLogosStrip should render below HeroSection");
+
+  const tenantSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/components/dashboard/tenant/TenantDashboardClient.tsx"),
+    "utf8"
+  );
+  const ownerSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/components/dashboard/owner/OwnerDashboardClient.tsx"),
+    "utf8"
+  );
+  const brokerSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/components/dashboard/broker/BrokerDashboardClient.tsx"),
+    "utf8"
+  );
+  const regionalSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/components/dashboard/regional/RegionalDashboardClient.tsx"),
+    "utf8"
+  );
+  const superSrc = fs.readFileSync(
+    path.join(process.cwd(), "src/components/dashboard/super-admin/SuperAdminDashboardClient.tsx"),
+    "utf8"
+  );
+
+  assert.match(tenantSrc, /theme="ocean"/);
+  assert.match(ownerSrc, /theme="emerald"/);
+  assert.match(brokerSrc, /theme="purple"/);
+  assert.match(regionalSrc, /theme="teal"/);
+  assert.match(superSrc, /SuperAdminBuilderLogosPanel/);
+  assert.match(superSrc, /#E5B453/);
+});

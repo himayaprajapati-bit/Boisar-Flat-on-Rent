@@ -120,31 +120,31 @@ export function Navbar() {
       </div>
 
       {/* Main Nav */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 sm:h-[72px] flex items-center justify-between gap-2 xl:gap-4">
         {/* Brand */}
-        <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
-          <div className="w-10 h-10 rounded-xl bg-[#10243E] flex items-center justify-center shadow-sm group-hover:bg-[#2563EB] transition-colors">
-            <Building2 className="w-5 h-5 text-[#D6A84F] group-hover:text-white transition-colors" />
+        <Link href="/" className="flex items-center gap-2 shrink-0 group">
+          <div className="w-9 h-9 rounded-xl bg-[#10243E] flex items-center justify-center shadow-sm group-hover:bg-[#2563EB] transition-colors">
+            <Building2 className="w-4 h-4 text-[#D6A84F] group-hover:text-white transition-colors" />
           </div>
           <div className="leading-tight">
-            <span className="block font-bold text-lg text-[#10243E] tracking-tight font-[var(--font-manrope)]">
+            <span className="block font-bold text-base xl:text-lg text-[#10243E] tracking-tight font-[var(--font-manrope)]">
               Flat on Rent
             </span>
-            <span className="block text-[11px] text-[#5B6B82] font-medium">
+            <span className="hidden xl:block text-[11px] text-[#5B6B82] font-medium">
               Find Your Space. Rent with Confidence.
             </span>
           </div>
         </Link>
 
         {/* Desktop Links */}
-        <nav className="hidden lg:flex items-center gap-1">
+        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1 min-w-0">
           <div className="relative" ref={dropdownRef}>
             <button
               type="button"
               onClick={() => setDropdownOpen((v) => !v)}
               aria-expanded={dropdownOpen}
               className={cn(
-                "inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors",
+                "inline-flex items-center gap-1 px-2 xl:px-2.5 py-2 rounded-xl text-[13px] xl:text-sm font-medium whitespace-nowrap transition-colors",
                 isPropertiesActive
                   ? "text-[#2563EB] bg-blue-50/70"
                   : "text-[#10243E] hover:text-[#2563EB] hover:bg-slate-50"
@@ -193,7 +193,7 @@ export function Navbar() {
                 key={link.href}
                 href={link.href}
                 className={cn(
-                  "px-2.5 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition-colors inline-flex items-center gap-1.5",
+                  "px-2 xl:px-2.5 py-2 rounded-xl text-[13px] xl:text-sm font-medium whitespace-nowrap transition-colors inline-flex items-center gap-1",
                   active
                     ? "text-[#2563EB] bg-blue-50/70"
                     : "text-[#10243E] hover:text-[#2563EB] hover:bg-slate-50"
@@ -207,12 +207,12 @@ export function Navbar() {
         </nav>
 
         {/* Desktop Actions */}
-        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
+        <div className="hidden lg:flex items-center gap-2 shrink-0">
           {isAuthenticated ? (
             <>
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] shadow-sm transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3 xl:px-4 py-2 rounded-xl text-xs xl:text-sm font-semibold text-white bg-[#2563EB] hover:bg-[#1D4ED8] shadow-sm transition-colors whitespace-nowrap"
               >
                 <LayoutDashboard className="w-4 h-4" />
                 <span>Dashboard</span>
@@ -220,7 +220,7 @@ export function Navbar() {
               <form action="/auth/signout" method="post">
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold text-[#10243E] border border-[#D9E2EF] hover:border-red-300 hover:text-red-700 transition-colors whitespace-nowrap cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs xl:text-sm font-semibold text-[#10243E] border border-[#D9E2EF] hover:border-red-300 hover:text-red-700 transition-colors whitespace-nowrap cursor-pointer"
                 >
                   <LogOut className="w-4 h-4" />
                   <span>Sign Out</span>

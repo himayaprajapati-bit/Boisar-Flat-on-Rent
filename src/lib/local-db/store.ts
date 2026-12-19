@@ -7,6 +7,7 @@ import { DEMO_PROPERTIES } from "@/data/properties";
 import { BLOG_POSTS } from "@/data/blogs";
 import { hashPassword } from "./crypto";
 import {
+  createDefaultBuilderLogos,
   createDefaultCrmLeads,
   createDefaultGovernanceSetting,
   createDefaultRegionalAds,
@@ -59,6 +60,7 @@ export interface LocalDbSchema {
   system_settings: DbRow[];
   advertisements: DbRow[];
   advertisement_events: DbRow[];
+  builder_logos: DbRow[];
   subscription_plans: DbRow[];
   user_subscriptions: DbRow[];
   subscription_payments: DbRow[];
@@ -637,6 +639,7 @@ function createInitialDb(): LocalDbSchema {
     system_settings,
     advertisements,
     advertisement_events: [],
+    builder_logos: createDefaultBuilderLogos(now),
     subscription_plans: createDefaultSubscriptionPlans(now),
     user_subscriptions: subscriptions,
     subscription_payments: payments,
@@ -699,6 +702,10 @@ function ensureSchemaMigrations(db: LocalDbSchema): boolean {
 
   if (!Array.isArray(db.advertisement_events)) {
     db.advertisement_events = [];
+    dirty = true;
+  }
+  if (!Array.isArray(db.builder_logos) || db.builder_logos.length === 0) {
+    db.builder_logos = createDefaultBuilderLogos(now);
     dirty = true;
   }
   if (!Array.isArray(db.subscription_plans) || db.subscription_plans.length === 0) {

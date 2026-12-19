@@ -11,6 +11,7 @@ import {
   loadDashboardAdOrientation,
   loadPlatformGovernance,
 } from "@/lib/data/advertisements";
+import { BuilderLogoItem, loadAllBuilderLogos } from "@/lib/data/builder-logos";
 import {
   CrmLeadItem,
   LeadStage,
@@ -38,6 +39,7 @@ export default async function SuperAdminDashboardPage() {
     advertisements,
     dashboardAdOrientation,
     governance,
+    builderLogos,
   ] = await Promise.all([
     supabase
       .from("profiles")
@@ -59,6 +61,7 @@ export default async function SuperAdminDashboardPage() {
     loadAllAdvertisements(),
     loadDashboardAdOrientation(),
     loadPlatformGovernance(),
+    loadAllBuilderLogos(),
   ]);
 
   const users: SuperAdminDashboardData["users"] = (usersRes.data || []).map((u) => {
@@ -254,6 +257,7 @@ export default async function SuperAdminDashboardPage() {
     brokerageStats,
     propertiesSummary,
     loginHistory,
+    builderLogos: builderLogos as BuilderLogoItem[],
   };
 
   return <SuperAdminDashboardClient data={data} />;

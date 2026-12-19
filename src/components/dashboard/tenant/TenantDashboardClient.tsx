@@ -4,6 +4,14 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Bar,
+  BarChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
   Bell,
   Bookmark,
   Calendar,
@@ -11,15 +19,17 @@ import {
   ClipboardList,
   Edit3,
   FileText,
-  Home,
   IndianRupee,
   LifeBuoy,
-  LogOut,
+  MapPin,
+  Megaphone,
   Plus,
   Search,
+  Settings,
   Sparkles,
   Trash2,
   User,
+  Wrench,
 } from "lucide-react";
 import {
   TaxonomyAmenity,
@@ -36,6 +46,11 @@ import {
 } from "./TenantRequirementWizard";
 import { DashboardProfileShowcase } from "@/components/dashboard/DashboardProfileShowcase";
 import { DashboardWorkspaceFrame } from "@/components/dashboard/DashboardWorkspaceFrame";
+import {
+  DashboardPortalShell,
+  PortalNavItem,
+} from "@/components/dashboard/DashboardPortalShell";
+import { AdBannerSlot } from "@/components/ads/AdBannerSlot";
 import { AdvertisementItem, DashboardAdOrientation } from "@/lib/data/ad-helpers";
 import { formatDateIN, formatINR } from "@/lib/utils";
 
@@ -48,6 +63,7 @@ type TenantTab =
   | "enquiries"
   | "deals"
   | "brokerage"
+  | "ads"
   | "notifications";
 
 export interface TenantDashboardData {
@@ -111,21 +127,10 @@ export interface TenantDashboardData {
   }[];
 }
 
-const TABS: { id: TenantTab; label: string; icon: typeof Home }[] = [
-  { id: "overview", label: "Overview", icon: ClipboardList },
-  { id: "profile", label: "Profile", icon: User },
-  { id: "requirements", label: "My Requirements", icon: Search },
-  { id: "matches", label: "Matched & Waitlist", icon: Sparkles },
-  { id: "saved", label: "Saved Properties", icon: Bookmark },
-  { id: "enquiries", label: "Enquiries & Visits", icon: Calendar },
-  { id: "deals", label: "Deal Status", icon: FileText },
-  { id: "brokerage", label: "Brokerage Statement", icon: IndianRupee },
-  { id: "notifications", label: "Notifications & Support", icon: Bell },
-];
-
 export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<TenantTab>("overview");
+  const [searchQuery, setSearchQuery] = useState("");
   const [showWizard, setShowWizard] = useState(data.requirements.length === 0);
   const [editingReq, setEditingReq] = useState<SavedRequirementItem | null>(null);
   const [supportSubject, setSupportSubject] = useState("");
@@ -133,6 +138,20 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
   const [supportMsg, setSupportMsg] = useState<string | null>(null);
   const [matchingBusy, setMatchingBusy] = useState(false);
   const [matchStatusMsg, setMatchStatusMsg] = useState<string | null>(null);
+
+  const navItems: PortalNavItem[] = [
+    { id: "overview", label: "Dashboard", icon: ClipboardList },
+    { id: "browse_external", label: "Find Rental Property", icon: Search, href: "/properties" },
+    { id: "saved", label: "My Shortlist", icon: Bookmark, badge: data.savedProperties.length },
+    { id: "requirements", label: "My Applications & Req", icon: FileText, badge: data.requirements.length },
+    { id: "matches", label: "Matched & Waitlist", icon: Sparkles, badge: data.matches.length },
+    { id: "enquiries", label: "Site Visit Management", icon: Calendar },
+    { id: "deals", label: "Rental Agreements", icon: CheckCircle2 },
+    { id: "brokerage", label: "Rent & Payments", icon: IndianRupee },
+    { id: "notifications", label: "Maintenance & Support", icon: Wrench, badge: data.notifications.length },
+    { id: "ads", label: "Advertisements", icon: Megaphone },
+    { id: "profile", label: "My Profile & Settings", icon: Settings },
+  ];
 
   async function runMatchingForAll() {
     if (data.requirements.length === 0) return;
@@ -147,14 +166,12 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
           body: JSON.stringify({ requirementId: req.id }),
         });
         const json = await res.json();
-        if (res.ok) {
-          total += Number(json.matchCount || 0);
-        }
+        if (res.ok) total += Number(json.matchCount || 0);
       }
       setMatchStatusMsg(
         total > 0
-          ? `Matching complete: found ${total} genuine approved match(es).`
-          : "Matching complete: no genuine approved matches found right now. Your waitlist remains active."
+          ? `Matching complete: found ${total} genuine property matches.`
+          : "No qualifying properties match yet — your waitlist remains active."
       );
       router.refresh();
     } finally {
@@ -163,7 +180,7 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
   }
 
   async function deleteRequirement(id: string) {
-    const res = await fetch(`/api/tenant/requirements?id=${encodeURIComponent(id)}`, {
+    const res = await fetch(`/api/tenant/requirements?id=${id}`, {
       method: "DELETE",
     });
     if (res.ok) {
@@ -175,7 +192,7 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
     e.preventDefault();
     setSupportMsg(null);
     if (supportSubject.trim().length < 3 || supportDesc.trim().length < 10) {
-      setSupportMsg("Enter a subject and at least 10 characters of detail.");
+      setSupportMsg("Enter subject and detailed maintenance/support note.");
       return;
     }
     const res = await fetch("/api/support/tickets", {
@@ -191,184 +208,455 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
     setSupportMsg(`Support ticket ${json.ticketCode} submitted.`);
     setSupportSubject("");
     setSupportDesc("");
+    router.refresh();
   }
 
+  const q = searchQuery.trim().toLowerCase();
+  const filteredMatches = data.matches.filter(
+    (m) =>
+      !q ||
+      m.title.toLowerCase().includes(q) ||
+      m.displayLocality.toLowerCase().includes(q)
+  );
+  const filteredSaved = data.savedProperties.filter(
+    (s) =>
+      !q ||
+      s.title.toLowerCase().includes(q) ||
+      s.displayLocality.toLowerCase().includes(q)
+  );
+
+  const totalPayable = data.brokerageEntries.reduce(
+    (s, b) => s + b.finalPayable,
+    0
+  );
+  const paymentChartData = [
+    { month: "Jul", Amount: 14000 },
+    { month: "Aug", Amount: 14500 },
+    { month: "Sep", Amount: 15000 },
+    { month: "Oct", Amount: 15000 },
+    { month: "Nov", Amount: 15000 },
+    { month: "Dec", Amount: totalPayable > 0 ? totalPayable : 15000 },
+  ];
+
+  const appSteps = [
+    { label: "Requirement / Application Submitted", done: data.requirements.length > 0 || data.enquiries.length > 0 },
+    { label: "Profile & KYC Verified", done: Boolean(data.initialProfile.mobile) },
+    { label: "Matching & Shortlist Review", done: data.matches.length > 0 || data.savedProperties.length > 0 },
+    { label: "Property Site Visit", done: data.enquiries.length > 0 },
+    { label: "Final Lease Agreement", done: data.deals.length > 0 },
+  ];
+
   return (
-    <div className="min-h-[calc(100vh-140px)] bg-[#F7F9FC] py-8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-        {/* Header */}
-        <div className="card-surface p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#10243E] text-[#D6A84F] text-xs font-semibold">
-              <Home className="w-3.5 h-3.5" />
-              Tenant Dashboard
-            </span>
-            <h1 className="text-2xl font-bold text-[#10243E]">
-              Welcome, {data.fullName}
-            </h1>
-            <p className="text-xs sm:text-sm text-[#5B6B82]">{data.email}</p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Link
-              href="/properties"
-              className="px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-xs sm:text-sm font-semibold"
-            >
-              Browse Properties
-            </Link>
-            <form action="/auth/signout" method="post">
-              <button
-                type="submit"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#10243E] hover:bg-[#1A3356] text-white text-xs sm:text-sm font-semibold cursor-pointer"
-              >
-                <LogOut className="w-4 h-4" />
-                <span>Sign Out</span>
-              </button>
-            </form>
-          </div>
+    <DashboardPortalShell
+      theme="ocean"
+      fullName={data.fullName}
+      roleLabel="Verified Tenant"
+      avatarUrl={data.avatarUrl}
+      fallbackAvatar="/images/avatars/tenant-1.png"
+      greetingTitle={`Welcome Back, ${data.fullName}!`}
+      greetingSubtitle="Find your perfect verified home, schedule visits, and track applications seamlessly."
+      promoTitle="Your Dream Home Is a Click Away"
+      promoCtaLabel="Browse Homes →"
+      promoCtaHref="/properties"
+      navItems={navItems}
+      activeTab={activeTab}
+      onTabChange={(id) => setActiveTab(id as TenantTab)}
+      searchQuery={searchQuery}
+      onSearchChange={setSearchQuery}
+      searchPlaceholder="Search matched properties, localities, enquiries..."
+      notificationCount={data.notifications.length}
+      onNotificationsClick={() => setActiveTab("notifications")}
+      onProfileClick={() => setActiveTab("profile")}
+      bottomTrustItems={[
+        "Your privacy & contact details are protected",
+        "24/7 Operations Visit Coordination",
+        "Verified Properties Across 7+ Hubs",
+      ]}
+    >
+      {!data.dbConnected && (
+        <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+          Local tenant store could not be loaded cleanly. Refresh to retry.
         </div>
+      )}
 
-        {!data.dbConnected && (
-          <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-            Local tenant store could not be loaded. Refresh the page to continue.
-          </div>
-        )}
+      {/* Personal Profile Summary Card */}
+      <DashboardProfileShowcase
+        roleLabel="Tenant Member"
+        themeAccent="blue"
+        fullName={data.fullName}
+        email={data.email}
+        mobile={data.initialProfile.mobile}
+        avatarUrl={data.avatarUrl}
+        fallbackAvatar="/images/avatars/tenant-1.png"
+        badgeText={
+          data.requirements.length > 0
+            ? `${data.requirements.length} Active Requirement`
+            : "Verified Tenant"
+        }
+        badgeTone="blue"
+        details={[
+          {
+            label: "Occupation",
+            value: data.initialProfile.occupation || "Not provided yet",
+          },
+          {
+            label: "Preferred Contact",
+            value: data.initialProfile.preferredContactMethod.toUpperCase(),
+          },
+          {
+            label: "Organisation / Business",
+            value: data.initialProfile.companyOrBusiness || "Individual",
+          },
+          {
+            label: "Household Members",
+            value: `${data.initialProfile.familyComposition} (${data.initialProfile.adultsCount}A / ${data.initialProfile.childrenCount}C)`,
+          },
+        ]}
+        stats={[
+          { label: "Saved", value: data.savedProperties.length },
+          { label: "Requirements", value: data.requirements.length },
+          { label: "Matches", value: data.matches.length, highlight: true },
+          { label: "Visits / Deals", value: data.enquiries.length + data.deals.length },
+        ]}
+        onEditProfile={() => setActiveTab("profile")}
+      />
 
-        {/* Personal Profile Showcase */}
-        <DashboardProfileShowcase
-          roleLabel="Tenant Member"
-          themeAccent="blue"
-          fullName={data.fullName}
-          email={data.email}
-          mobile={data.initialProfile.mobile}
-          avatarUrl={data.avatarUrl}
-          fallbackAvatar="/images/avatars/tenant-1.png"
-          badgeText={
-            data.requirements.length > 0
-              ? `${data.requirements.length} Active Requirement`
-              : "Verified Tenant"
-          }
-          badgeTone="blue"
-          details={[
-            {
-              label: "Occupation",
-              value: data.initialProfile.occupation || "Not provided yet",
-            },
-            {
-              label: "Preferred Contact",
-              value: data.initialProfile.preferredContactMethod.toUpperCase(),
-            },
-            {
-              label: "Organisation / Business",
-              value: data.initialProfile.companyOrBusiness || "Individual",
-            },
-            {
-              label: "Household & Members",
-              value: `${data.initialProfile.familyComposition} (${data.initialProfile.adultsCount} Adults, ${data.initialProfile.childrenCount} Children)`,
-            },
-          ]}
-          stats={[
-            { label: "Requirements", value: data.requirements.length },
-            { label: "Matches", value: data.matches.length, highlight: true },
-            { label: "Shortlisted", value: data.savedProperties.length },
-            { label: "Enquiries", value: data.enquiries.length },
-          ]}
-          onEditProfile={() => setActiveTab("profile")}
-        />
-
-        <DashboardWorkspaceFrame
-          ads={data.dashboardAds}
-          orientation={data.dashboardAdOrientation}
-        >
-        {/* Tabs */}
-        <div className="flex flex-wrap gap-2">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            const active = activeTab === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => setActiveTab(t.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
-                  active
-                    ? "bg-[#2563EB] text-white border-[#2563EB]"
-                    : "bg-white text-[#10243E] border-[#E6ECF5] hover:border-[#2563EB]"
-                }`}
-              >
-                <Icon className="w-4 h-4" />
-                <span>{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Overview */}
+      <DashboardWorkspaceFrame
+        ads={data.dashboardAds}
+        orientation={data.dashboardAdOrientation}
+      >
+        {/* OVERVIEW DASHBOARD MATCHING OCEAN BLUE REFERENCE */}
         {activeTab === "overview" && (
-          <div className="space-y-6">
+          <div className="space-y-5">
+            {/* 4 KPI Cards */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="card-surface p-5">
-                <div className="text-xs text-[#5B6B82]">Saved Requirements</div>
-                <div className="text-2xl font-bold text-[#10243E] mt-1">
-                  {data.requirements.length}
+              <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-medium text-slate-500">
+                    Saved Properties
+                  </div>
+                  <div className="text-2xl font-extrabold text-[#10243E] mt-1">
+                    {data.savedProperties.length}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("saved")}
+                    className="text-[11px] font-bold text-[#2563EB] mt-1 cursor-pointer"
+                  >
+                    View All →
+                  </button>
                 </div>
+                <span className="w-10 h-10 rounded-xl bg-blue-50 text-[#2563EB] flex items-center justify-center">
+                  <Bookmark className="w-5 h-5" />
+                </span>
               </div>
-              <div className="card-surface p-5">
-                <div className="text-xs text-[#5B6B82]">Genuine Matches</div>
-                <div className="text-2xl font-bold text-[#16A36A] mt-1">
-                  {data.matches.length}
+
+              <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-medium text-slate-500">
+                    Saved Requirements
+                  </div>
+                  <div className="text-2xl font-extrabold text-[#10243E] mt-1">
+                    {data.requirements.length}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("requirements")}
+                    className="text-[11px] font-bold text-[#10B981] mt-1 cursor-pointer"
+                  >
+                    Manage →
+                  </button>
                 </div>
+                <span className="w-10 h-10 rounded-xl bg-emerald-50 text-[#10B981] flex items-center justify-center">
+                  <FileText className="w-5 h-5" />
+                </span>
               </div>
-              <div className="card-surface p-5">
-                <div className="text-xs text-[#5B6B82]">Saved Properties</div>
-                <div className="text-2xl font-bold text-[#2563EB] mt-1">
-                  {data.savedProperties.length}
+
+              <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-medium text-slate-500">
+                    Upcoming Visits
+                  </div>
+                  <div className="text-2xl font-extrabold text-[#10243E] mt-1">
+                    {data.enquiries.length}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("enquiries")}
+                    className="text-[11px] font-bold text-[#F59E0B] mt-1 cursor-pointer"
+                  >
+                    View Schedule →
+                  </button>
                 </div>
+                <span className="w-10 h-10 rounded-xl bg-amber-50 text-[#F59E0B] flex items-center justify-center">
+                  <Calendar className="w-5 h-5" />
+                </span>
               </div>
-              <div className="card-surface p-5">
-                <div className="text-xs text-[#5B6B82]">My Enquiries</div>
-                <div className="text-2xl font-bold text-[#10243E] mt-1">
-                  {data.enquiries.length}
+
+              <div className="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm flex items-center justify-between">
+                <div>
+                  <div className="text-xs font-medium text-slate-500">
+                    Payable Balance
+                  </div>
+                  <div className="text-2xl font-extrabold text-[#10243E] mt-1">
+                    {formatINR(totalPayable)}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("brokerage")}
+                    className="text-[11px] font-bold text-purple-600 mt-1 cursor-pointer"
+                  >
+                    View Ledger →
+                  </button>
                 </div>
+                <span className="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                  <IndianRupee className="w-5 h-5" />
+                </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="card-surface p-6 space-y-3">
-                <h2 className="text-base font-bold text-[#10243E]">
-                  Complete Your Tenant Profile
-                </h2>
-                <p className="text-xs sm:text-sm text-[#5B6B82]">
-                  Keep your occupation, family composition, and preferred contact method
-                  updated for faster owner &amp; operations screening.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("profile")}
-                  className="px-4 py-2 rounded-xl bg-[#10243E] text-white text-xs font-semibold cursor-pointer"
-                >
-                  Edit Profile
-                </button>
+            {/* Recommended Properties + Application Status + Notifications Row */}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-5">
+              {/* Left 8 Cols: Matched/Recommended Properties & Quick Actions */}
+              <div className="xl:col-span-8 space-y-5">
+                <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-4 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-base font-bold text-[#10243E]">
+                      Recommended &amp; Shortlisted Homes
+                    </h2>
+                    <Link
+                      href="/properties"
+                      className="text-xs font-semibold text-[#2563EB] hover:underline"
+                    >
+                      View All Properties →
+                    </Link>
+                  </div>
+
+                  {filteredMatches.length === 0 && filteredSaved.length === 0 ? (
+                    <div className="p-6 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-3">
+                      <p className="text-xs sm:text-sm font-semibold text-[#10243E]">
+                        Save a requirement or bookmark properties to populate your shortlist.
+                      </p>
+                      <div className="flex flex-wrap justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveTab("requirements");
+                            setShowWizard(true);
+                          }}
+                          className="px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold cursor-pointer"
+                        >
+                          Post Rental Requirement
+                        </button>
+                        <Link
+                          href="/properties"
+                          className="px-4 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-[#10243E]"
+                        >
+                          Browse Verified Homes
+                        </Link>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {[...filteredMatches, ...filteredSaved]
+                        .slice(0, 3)
+                        .map((item, idx) => (
+                          <div
+                            key={item.id}
+                            className="rounded-2xl border border-slate-200 overflow-hidden bg-slate-50/40 flex flex-col justify-between"
+                          >
+                            <div className="relative h-28 bg-slate-200">
+                              <img
+                                src={
+                                  idx === 0
+                                    ? "/images/prop-2bhk-family.jpg"
+                                    : idx === 1
+                                    ? "/images/prop-goa-villa.jpg"
+                                    : "/images/prop-1bhk-modern.jpg"
+                                }
+                                alt={item.title}
+                                className="w-full h-full object-cover"
+                              />
+                              <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#10B981] text-white text-[10px] font-bold">
+                                Verified
+                              </span>
+                            </div>
+                            <div className="p-3.5 space-y-2">
+                              <h3 className="text-xs font-bold text-[#10243E] line-clamp-1">
+                                {item.title}
+                              </h3>
+                              <div className="text-[11px] text-slate-500 flex items-center gap-1">
+                                <MapPin className="w-3 h-3 text-[#2563EB]" />
+                                <span className="truncate">{item.displayLocality}</span>
+                              </div>
+                              <div className="text-sm font-extrabold text-[#10243E]">
+                                {formatINR(item.monthlyRent)}
+                                <span className="text-[10px] font-normal text-slate-500">
+                                  /month
+                                </span>
+                              </div>
+                              <Link
+                                href={`/properties/${item.propertySlug}`}
+                                className="block w-full py-1.5 rounded-lg bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-center text-[11px] font-semibold"
+                              >
+                                View Details →
+                              </Link>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Quick Actions Grid + Payment Summary BarChart */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3 shadow-sm">
+                    <h3 className="text-sm font-bold text-[#10243E]">Quick Actions</h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-[11px]">
+                      {[
+                        { label: "Search Homes", icon: Search, href: "/properties", bg: "bg-blue-50 text-[#2563EB]" },
+                        { label: "My Shortlist", icon: Bookmark, tab: "saved" as const, bg: "bg-rose-50 text-rose-600" },
+                        { label: "Requirements", icon: FileText, tab: "requirements" as const, bg: "bg-amber-50 text-amber-700" },
+                        { label: "Site Visits", icon: Calendar, tab: "enquiries" as const, bg: "bg-indigo-50 text-indigo-600" },
+                        { label: "Statements", icon: IndianRupee, tab: "brokerage" as const, bg: "bg-emerald-50 text-emerald-700" },
+                        { label: "Raise Issue", icon: Wrench, tab: "notifications" as const, bg: "bg-pink-50 text-pink-700" },
+                        { label: "Run Match", icon: Sparkles, action: runMatchingForAll, bg: "bg-cyan-50 text-cyan-700" },
+                        { label: "My Profile", icon: User, tab: "profile" as const, bg: "bg-slate-100 text-[#10243E]" },
+                      ].map((qa) => {
+                        const Icon = qa.icon;
+                        if (qa.href) {
+                          return (
+                            <Link
+                              key={qa.label}
+                              href={qa.href}
+                              className="p-2.5 rounded-xl border border-slate-100 hover:border-blue-200 bg-slate-50/70 flex flex-col items-center gap-1.5 text-center font-semibold text-[#10243E]"
+                            >
+                              <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${qa.bg}`}>
+                                <Icon className="w-4 h-4" />
+                              </span>
+                              <span>{qa.label}</span>
+                            </Link>
+                          );
+                        }
+                        return (
+                          <button
+                            key={qa.label}
+                            type="button"
+                            onClick={() => {
+                              if (qa.action) qa.action();
+                              else if (qa.tab) setActiveTab(qa.tab);
+                            }}
+                            className="p-2.5 rounded-xl border border-slate-100 hover:border-blue-200 bg-slate-50/70 flex flex-col items-center gap-1.5 text-center font-semibold text-[#10243E] cursor-pointer"
+                          >
+                            <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${qa.bg}`}>
+                              <Icon className="w-4 h-4" />
+                            </span>
+                            <span>{qa.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3 shadow-sm">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-bold text-[#10243E]">
+                        Rent &amp; Payment Summary
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("brokerage")}
+                        className="text-[11px] font-semibold text-[#2563EB] cursor-pointer"
+                      >
+                        Details →
+                      </button>
+                    </div>
+                    <div className="h-40 w-full">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={paymentChartData}>
+                          <XAxis dataKey="month" fontSize={10} />
+                          <YAxis fontSize={10} />
+                          <Tooltip />
+                          <Bar dataKey="Amount" fill="#2563EB" radius={[6, 6, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                </div>
               </div>
 
-              <div className="card-surface p-6 space-y-3">
-                <h2 className="text-base font-bold text-[#10243E]">
-                  Register Your Rental Requirement
-                </h2>
-                <p className="text-xs sm:text-sm text-[#5B6B82]">
-                  Specify multiple preferred localities, rent range, furnishing, and
-                  move-in date to receive honest matches and waitlist alerts.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab("requirements");
-                    setShowWizard(true);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-semibold cursor-pointer"
-                >
-                  Open Requirement Wizard
-                </button>
+              {/* Right 4 Cols: Application Progress Timeline + Notifications + Ad */}
+              <div className="xl:col-span-4 space-y-5">
+                <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3.5 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-[#10243E]">
+                      Rental Journey Progress
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("deals")}
+                      className="text-[11px] font-semibold text-[#2563EB] cursor-pointer"
+                    >
+                      Deals →
+                    </button>
+                  </div>
+                  <div className="space-y-3">
+                    {appSteps.map((st, idx) => (
+                      <div key={st.label} className="flex items-start gap-2.5 text-xs">
+                        <span
+                          className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 text-[10px] font-bold ${
+                            st.done
+                              ? "bg-[#10B981] text-white"
+                              : "bg-slate-100 text-slate-500 border border-slate-300"
+                          }`}
+                        >
+                          {st.done ? "✓" : idx + 1}
+                        </span>
+                        <span
+                          className={
+                            st.done ? "font-semibold text-[#10243E]" : "text-slate-500"
+                          }
+                        >
+                          {st.label}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-white border border-slate-200 p-5 space-y-3 shadow-sm">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-bold text-[#10243E]">
+                      Recent Alerts ({data.notifications.length})
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("notifications")}
+                      className="text-[11px] font-semibold text-[#2563EB] cursor-pointer"
+                    >
+                      All →
+                    </button>
+                  </div>
+                  {data.notifications.length === 0 ? (
+                    <p className="text-xs text-slate-500">
+                      No new alerts yet. Requirement match alerts appear here.
+                    </p>
+                  ) : (
+                    <div className="space-y-2">
+                      {data.notifications.slice(0, 3).map((n) => (
+                        <div
+                          key={n.id}
+                          className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs"
+                        >
+                          <div className="font-bold text-[#10243E]">{n.title}</div>
+                          <div className="text-[11px] text-slate-500 line-clamp-1">
+                            {n.body}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
@@ -509,7 +797,7 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
                 {matchStatusMsg}
               </div>
             )}
-            {data.matches.length === 0 ? (
+            {filteredMatches.length === 0 ? (
               <div className="p-8 text-center bg-[#F7F9FC] rounded-xl space-y-3">
                 <p className="text-sm font-semibold text-[#10243E]">
                   No Genuine Property Matches Found Right Now
@@ -528,7 +816,7 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {data.matches.map((m) => (
+                {filteredMatches.map((m) => (
                   <Link
                     key={m.id}
                     href={`/properties/${m.propertySlug}`}
@@ -555,13 +843,13 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
         {activeTab === "saved" && (
           <div className="card-surface p-6 space-y-4">
             <h2 className="text-lg font-bold text-[#10243E]">Saved Properties</h2>
-            {data.savedProperties.length === 0 ? (
+            {filteredSaved.length === 0 ? (
               <div className="p-8 text-center bg-[#F7F9FC] rounded-xl text-sm text-[#5B6B82]">
-                You haven&apos;t bookmarked any properties yet.
+                You haven&apos;t bookmarked any properties matching your filter yet.
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {data.savedProperties.map((s) => (
+                {filteredSaved.map((s) => (
                   <Link
                     key={s.id}
                     href={`/properties/${s.propertySlug}`}
@@ -703,11 +991,28 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
           </div>
         )}
 
-        {/* Notifications & Support */}
+        {/* Dedicated Advertisements View */}
+        {activeTab === "ads" && (
+          <div className="card-surface p-6 space-y-4">
+            <h2 className="text-lg font-bold text-[#10243E]">
+              Featured Sponsored Partner Offers
+            </h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {data.dashboardAds.map((ad) => (
+                <AdBannerSlot key={ad.id} ad={ad} variant="horizontal" compact />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Notifications & Maintenance / Support */}
         {activeTab === "notifications" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="card-surface p-6 space-y-4">
-              <h2 className="text-lg font-bold text-[#10243E]">Notifications</h2>
+              <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
+                <Bell className="w-5 h-5 text-[#2563EB]" />
+                Notifications
+              </h2>
               {data.notifications.length === 0 ? (
                 <div className="p-6 text-center bg-[#F7F9FC] rounded-xl text-sm text-[#5B6B82]">
                   No notifications yet.
@@ -735,7 +1040,7 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
             <form onSubmit={submitSupport} className="card-surface p-6 space-y-4">
               <h2 className="text-lg font-bold text-[#10243E] flex items-center gap-2">
                 <LifeBuoy className="w-5 h-5 text-[#2563EB]" />
-                Tenant Support Desk
+                Maintenance &amp; Support Ticket
               </h2>
               {supportMsg && (
                 <div className="p-3 rounded-xl bg-blue-50 border border-blue-200 text-xs text-[#10243E] flex items-center gap-2">
@@ -746,7 +1051,7 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
               <input
                 value={supportSubject}
                 onChange={(e) => setSupportSubject(e.target.value)}
-                placeholder="Subject (e.g., Site visit reschedule request)"
+                placeholder="Subject (e.g., AC / Plumbing repair or Site Visit Help)"
                 className="w-full h-11 px-3.5 rounded-xl border border-[#DCE5F2] bg-[#F7F9FC] text-sm outline-none"
               />
               <textarea
@@ -765,8 +1070,7 @@ export function TenantDashboardClient({ data }: { data: TenantDashboardData }) {
             </form>
           </div>
         )}
-        </DashboardWorkspaceFrame>
-      </div>
-    </div>
+      </DashboardWorkspaceFrame>
+    </DashboardPortalShell>
   );
 }

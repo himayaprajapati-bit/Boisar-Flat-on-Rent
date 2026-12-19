@@ -58,6 +58,25 @@
   box-shadow: 0 16px 34px -10px rgba(16, 36, 62, 0.12);
 }
 
+@keyframes builder-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-builder-marquee {
+  display: flex;
+  width: max-content;
+  animation: builder-marquee 38s linear infinite;
+}
+
+.animate-builder-marquee:hover {
+  animation-play-state: paused;
+}
+
 .focus-ring {
   outline: none;
 }

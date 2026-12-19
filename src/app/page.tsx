@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Calendar, MapPin, Sparkles } from "lucide-react";
 import { HeroSection } from "@/components/home/HeroSection";
+import { BuilderLogosStrip } from "@/components/home/BuilderLogosStrip";
 import {
   CategorySelectorSection,
   LocationSelectorSection,
@@ -17,6 +18,7 @@ import { AdBannerSlot } from "@/components/ads/AdBannerSlot";
 import { PropertyCard } from "@/components/property/PropertyCard";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { loadActiveAdvertisements } from "@/lib/data/advertisements";
+import { loadVisibleBuilderLogos } from "@/lib/data/builder-logos";
 import { pickHomepageAdForSlot } from "@/lib/data/ad-helpers";
 import { getLocationImage } from "@/lib/data/media-maps";
 import {
@@ -32,12 +34,14 @@ import { formatDateIN } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const [propData, taxonomies, blogData, activeAds] = await Promise.all([
-    loadApprovedProperties(),
-    loadPlatformTaxonomies(),
-    loadPublishedBlogs(),
-    loadActiveAdvertisements(),
-  ]);
+  const [propData, taxonomies, blogData, activeAds, builderLogos] =
+    await Promise.all([
+      loadApprovedProperties(),
+      loadPlatformTaxonomies(),
+      loadPublishedBlogs(),
+      loadActiveAdvertisements(),
+      loadVisibleBuilderLogos(),
+    ]);
 
   const approved = propData.properties;
   const featured = approved.filter((p) => p.isFeatured).slice(0, 3);
@@ -65,6 +69,9 @@ export default async function HomePage() {
         locations={taxonomies.locations}
         categories={taxonomies.categories}
       />
+
+      {/* Brand Builder Scrolling Strip (Super Admin Managed) */}
+      <BuilderLogosStrip logos={builderLogos} />
 
       {/* Sponsored Ad Slot 1 */}
       <AdBannerSlot ad={pickHomepageAdForSlot(activeAds, "before_locations", 0)} />
